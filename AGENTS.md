@@ -54,7 +54,8 @@ kriptografi/
 │   ├── gf2m/field.py      # [GRUP 1] GF2m, polinom_ayristir, polinom_metne_cevir, indirgenemez_mi
 │   ├── sbox/generator.py  # [GRUP 2] SKutusuUretici
 │   ├── sbox/analysis.py   # [GRUP 2] Kriptanaliz (DDT, LAT, özet)
-│   └── ui/window.py       # [GRUP 3] UygulamaArayuzu (Tkinter)
+│   ├── ui/window.py       # [GRUP 3] UygulamaArayuzu (Tkinter)
+│   └── ui/sunum.py        # [GRUP 3] Sunum sekmesi: animasyonlu sahneler
 └── tests/                 # Her grup kendi test dosyası
 ```
 
@@ -99,7 +100,7 @@ Kullanıcı ──"x^4 + x + 1"──► GF2m (G1) ──cisim──► SKutusuU
 - **Docstring ve yorumlar:** Türkçe, Türkçe karakterli, tek satır. Stub'lardaki mevcut docstring'ler korunur. Satır içi yorum yalnızca "neden" sorusunu cevaplar, "ne yapıyor"u değil.
 - **Tip ipuçları:** `contracts.py` ile aynı yazım: `list[int]`, `str | int`, `int | None`.
 - **Hata dili:** Hatalı girdi her zaman `ValueError` olarak fırlatılır. Mesaj Türkçe olur ve girdiyi tırnak içinde gösterir:
-  `raise ValueError(f"Polinom indirgenemez: '{metin}'")`, `raise ValueError(f"Geçersiz ifade: '{ifade}'")`.
+  `raise ValueError(f"Polinom indirgenebilir, indirgenemez olmalı: '{metin}'")`, `raise ValueError(f"Geçersiz ifade: '{ifade}'")`.
 - **Ekrana yazma:** `src/` içinde `print` yok. Kullanıcıya gösterilen her şey arayüzden geçer.
 - **Biçim:** 4 boşluk girinti, satır ≤ 100 karakter, dosya sonunda tek boş satır.
 
@@ -311,15 +312,17 @@ Her kart **aynen** kopyalanır. Kartın başındaki ortak paragraf, üç grubun 
 - **Renk Paleti:**
   - Ana arka plan: `#FFFFFF` | Kart / üst panel yüzeyi: `#F8FAFC` | Kenarlık: `#E2E8F0`
   - Ana metin: `#0F172A` | İkincil / ipucu metni: `#64748B`
-  - Birincil buton: `#2563EB` (hover `#1D4ED8`, yazı `#FFFFFF`)
+  - Birincil buton ve seçili sekme: `#2563EB` (hover `#1D4ED8`, yazı `#FFFFFF`)
   - Başarı: `#16A34A` (zemin `#F0FDF4`) | Hata: `#DC2626` (zemin `#FEF2F2`)
+  - Isı haritası: artı değerler mavi, LAT'taki eksi değerler kırmızı `#DC2626` | En büyük değer: kırmızı `#C00000`
 - **Yazı Tipleri:** Başlık ve kontroller `Segoe UI` (10–13 pt); tablo, ikili/hex ve DDT/LAT matrisleri `Consolas` (10 pt, sabit genişlik).
 - **Ekran Düzeni (3 Sade Katman):**
   1. **Üst Kontrol Kartı:** İndirgenemez polinom girişi (`x^4 + x + 1`), haritalama fonksiyonu girişi (`x^-1`), sağda `Hesapla` butonu (`Enter` destekli) ve altta 3–4 hızlı örnek butonu.
   2. **Özet Metrik Çubuğu (4 Mini Beyaz Kart):** `Cisim & Boyut`, `Birebir (Evet/Hayır)`, `Max DDT (δ)`, `Max |LAT| & Doğrusalsızlık`.
   3. **4 Sekmeli Alan (`ttk.Notebook`):**
-     - `1. GF(2^m)`: `Polinom Sırası / Kuvvet Sırası (α^k)` seçimi + zebra satırlı tablo (`Ondalık | İkili | Hex | Kuvvet | Ters | Polinom`).
+     - `1. GF(2^m)`: `Polinom Sırası / Kuvvet Sırası (α^k)` seçimi + zebra satırlı tablo (`Ondalık | Hex | İkili | Polinom | Kuvvet | α gösterimi | Ters`).
      - `2. S-Kutusu`: Üstte kopyalanabilir dizi kutusu, altta `x → S(x)` tablosu.
      - `3. DDT`: Üstte formül açıklaması + yatay/dikey kaydırmalı monospace matris.
      - `4. LAT`: Üstte formül açıklaması + yatay/dikey kaydırmalı monospace matris.
+- **Dil:** Ekrana yazılan her metin `self._c("Türkçe kalıp", ad=değer)` ile verilir, İngilizcesi `src/ui/dil.py` sözlüğüne eklenir. Grup 1 ve Grup 2'nin hata mesajları Türkçe kalır, arayüz onları gösterirken çevirir. Açılış dili Türkçedir.
 - **Davranış:** Açılışta varsayılan örnek (`x^4 + x + 1`, `x^-1`) otomatik hesaplı gelsin; hatalı girişlerde uygulama çökmeden üstte ince kırmızı uyarı şeridi gösterilsin.

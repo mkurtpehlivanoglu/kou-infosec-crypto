@@ -5,6 +5,7 @@ AGENTS.md Bölüm 7.1'deki kabul değerleri burada doğrulanır.
 `python -m unittest discover -s tests -v` ile çalıştırılır.
 """
 
+import re
 import unittest
 
 from src.contracts import GFElemanBilgi
@@ -24,13 +25,18 @@ class TestPolinom(unittest.TestCase):
         self.assertEqual(polinom_ayristir("0x13"), 0b10011)
         self.assertEqual(polinom_ayristir(19), 0b10011)
 
+    def test_ikili_onek_ve_sifir_terimi(self) -> None:
+        for metin in ["0b10011", "0B10011", "x^4 + x + 1 + 0", "0 + x^4 + x + 1"]:
+            with self.subTest(metin=metin):
+                self.assertEqual(polinom_ayristir(metin), 0b10011)
+
     def test_metne_cevir(self) -> None:
         self.assertEqual(polinom_metne_cevir(0b1011), "x^3 + x + 1")
         self.assertEqual(polinom_metne_cevir(0b10011), "x^4 + x + 1")
         self.assertEqual(polinom_metne_cevir(0), "0")
 
     def test_gecersiz_girdi_valueerror(self) -> None:
-        for kotu in ["", "x^", "y + 1", "0xZZ", "12", -3]:
+        for kotu in ["", "x^", "y + 1", "0xZZ", "0b", "0b12", "x^4 +", "12", -3]:
             with self.assertRaises(ValueError):
                 polinom_ayristir(kotu)
 
@@ -83,6 +89,12 @@ class TestGF2m(unittest.TestCase):
         self.assertEqual(gf.us(2, 0), 1)
         self.assertEqual(gf.us(5, -1), gf.ters(5))
         self.assertEqual(gf.us(0, -1), 0)         # ters(0) = 0 -> 0
+        for a in range(16):
+            beklenen = 1
+            for us in range(50):  # büyük üsler tekrarlı çarpmayla aynı sonucu vermeli
+                self.assertEqual(gf.us(a, us), beklenen)
+                beklenen = gf.carp(beklenen, a)
+        self.assertEqual(gf.us(2, 15 * 10**4000 + 4), 3)
 
     def test_gf2_3_tersler(self) -> None:
         # AGENTS 7.1: x^3 + x + 1 altında tüm tersler.
@@ -105,7 +117,8 @@ class TestGF2m(unittest.TestCase):
         self.assertEqual(aes.eleman_tablosu()[11].hex, "0x0B")
 
     def test_indirgenemezlik_kontrolu(self) -> None:
-        with self.assertRaises(ValueError):
+        # Mesaj polinomun indirgenebilir olduğunu söylemeli, tersini değil.
+        with self.assertRaisesRegex(ValueError, "^Polinom indirgenebilir"):
             GF2m("x^4 + 1")
         # kontrol=False indirgenemezlik kontrolünü atlar; geçerli polinomla sorunsuz kurulur.
         gf = GF2m("x^4 + x + 1", kontrol=False)
@@ -122,6 +135,27 @@ class TestGF2m(unittest.TestCase):
         self.assertFalse(gf.ilkel_mi)
         self.assertEqual(gf.uretec, 0)
         self.assertEqual(gf.eleman_tablosu()[0].kuvvet, "-")
+
+    def test_gecersiz_polinom_nedeni_aciklanir(self) -> None:
+        durumlar = {
+            "(2x^4 + 2x + 2+0)/2": "parantez, çarpma ve bölme",
+            "2x^4 + x + 1": "yalnızca 0 ya da 1",
+            "x^4 + x + 3": "yalnızca 0 ya da 1",
+            "x^4 - x + 1": "'-' yerine '+'",
+            "x^4 + y + 1": "x^k, x ya da 1 biçiminde",
+        }
+        for polinom, ipucu in durumlar.items():
+            with self.subTest(polinom=polinom):
+                with self.assertRaisesRegex(ValueError, re.escape(ipucu)):
+                    GF2m(polinom)
+
+    def test_dev_us_bellegi_tasirmaz(self) -> None:
+        # Bu üsler önce MemoryError/OverflowError veriyordu; arayüz yalnızca ValueError yakalar.
+        for us in ["100", "1000000000000000000", "9" * 30, "9" * 5000]:
+            with self.subTest(hane=len(us)):
+                with self.assertRaisesRegex(ValueError, "Desteklenmeyen derece"):
+                    GF2m(f"x^{us} + x + 1")
+        self.assertEqual(polinom_ayristir("x^004 + x + 1"), 0b10011)
 
     def test_gecersiz_sira(self) -> None:
         with self.assertRaisesRegex(ValueError, "Geçersiz sıra"):
