@@ -1,4 +1,4 @@
 @echo off
-rem calistir.ps1'i yalnizca bu calistirma icin izin vererek baslatir.
-rem Sistemin PowerShell betik politikasini degistirmez.
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0calistir.ps1"
+cd /d "%~dp0"
+py app.py
+if errorlevel 1 pause
