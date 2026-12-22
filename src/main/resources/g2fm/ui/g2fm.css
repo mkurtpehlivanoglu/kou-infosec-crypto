@@ -1,0 +1,399 @@
+/*
+ * Uygulamanın teması. Eski arayüzden taşındı.
+ * Kâğıt    #F1F3F0   zemin
+ * Mürekkep #16323A   metin ve birincil eylem
+ * Sönük    #5D7176   ikincil metin
+ * Çizgi    #D3DAD6   ayırıcılar
+ * Safran   #E0A526   bit = 1
+ * Koyu safran #8A6206  öne çıkan değer, seçim ve klavye odağı
+ * Kenar    #7F8D87   girdi çerçevesi ve kaydırma çubuğu
+ * Hata     #B3261E
+ */
+
+.root {
+    -paper: #F1F3F0;
+    -sheet: #FBFCFA;
+    -ink: #16323A;
+    -ink-soft: #2C4E57;
+    -muted: #5D7176;
+    -line: #D3DAD6;
+    -saffron: #E0A526;
+    -saffron-deep: #8A6206;
+    -edge: #7F8D87;
+    -error: #B3261E;
+
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 15px;
+    -fx-text-fill: -ink;
+    -fx-background-color: -paper;
+    -fx-focus-color: -saffron-deep;
+    -fx-faint-focus-color: transparent;
+    -fx-accent: -ink;
+}
+
+.label { -fx-text-fill: -ink; }
+
+/* ---------- yazı rolleri ---------- */
+.math { -fx-font-family: "Cambria"; -fx-font-size: 18px; }
+.mono { -fx-font-family: "Consolas"; -fx-font-size: 15px; }
+.muted { -fx-text-fill: -muted; }
+/* Daha sönük olsaydı atlanan satırlar okunmazdı. */
+.faded { -fx-opacity: 0.7; }
+.strong { -fx-font-weight: bold; }
+
+/* ---------- üst şerit ---------- */
+.header-wrap {
+    -fx-background-color: -sheet;
+    -fx-border-color: transparent transparent -line transparent;
+    -fx-border-width: 0 0 1 0;
+}
+.header { -fx-padding: 14 32 10 32; }
+
+.field-title {
+    -fx-font-family: "Cambria";
+    -fx-font-size: 46px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -ink;
+}
+.field-poly {
+    -fx-font-family: "Cambria";
+    -fx-font-size: 22px;
+    -fx-text-fill: -ink-soft;
+}
+/* 62. dereceden yoğun bir polinom büyük puntoyla ekranın üçte birini kaplardı. */
+.field-poly-long { -fx-font-size: 15px; }
+.chip {
+    -fx-font-size: 13px;
+    -fx-padding: 3 10 3 10;
+    -fx-background-radius: 20;
+    -fx-border-radius: 20;
+    -fx-border-width: 1;
+}
+.chip-ok {
+    -fx-text-fill: -ink;
+    -fx-background-color: #E4ECE8;
+    -fx-border-color: #B9C9C1;
+}
+
+.input-label { -fx-text-fill: -muted; -fx-font-size: 13px; }
+.operand > .input-label { -fx-font-family: "Cambria"; -fx-font-size: 20px; -fx-text-fill: -ink; }
+
+.error-text { -fx-text-fill: -error; -fx-font-size: 14px; }
+.notice-text { -fx-text-fill: #6B4A05; -fx-font-size: 14px; }
+
+/* ---------- girdiler ---------- */
+.text-field, .text-area {
+    -fx-background-color: white;
+    -fx-background-radius: 6;
+    -fx-border-color: -edge;
+    -fx-border-radius: 6;
+    -fx-border-width: 1;
+    -fx-text-fill: -ink;
+    -fx-highlight-fill: #F3DFA6;
+    -fx-highlight-text-fill: -ink;
+}
+.text-field { -fx-padding: 8 10 8 10; }
+/* Kalın çerçevenin fazladan pikseli dışarı taşar (insets: -1); içeride kalsaydı kutu büyür, yanındakiler oynardı. */
+.text-field:focused, .text-area:focused {
+    -fx-border-color: -ink;
+    -fx-border-width: 2;
+    -fx-border-insets: -1;
+}
+.text-area .content { -fx-background-color: white; -fx-padding: 4 8; }
+.input-error, .input-error:focused {
+    -fx-border-color: -error;
+    -fx-border-width: 2;
+    -fx-border-insets: -1;
+    -fx-background-color: #FDF3F2;
+}
+.poly-input, .operand-input, .matrix-input {
+    -fx-font-family: "Consolas";
+    -fx-font-size: 16px;
+}
+
+.preview { -fx-font-size: 17px; -fx-text-fill: -ink-soft; }
+
+/* ---------- düğmeler ---------- */
+.button {
+    -fx-background-radius: 6;
+    -fx-padding: 9 18 9 18;
+    -fx-cursor: hand;
+    -fx-font-size: 15px;
+}
+.button.primary {
+    -fx-background-color: -ink;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+.button.primary:hover { -fx-background-color: -ink-soft; }
+.button.primary:pressed { -fx-background-color: #0C2228; }
+.button:focused {
+    -fx-border-color: -saffron-deep;
+    -fx-border-width: 2;
+    -fx-border-radius: 6;
+    -fx-border-insets: -3;
+}
+
+/* ---------- sekmeler ---------- */
+.nav { -fx-padding: 0 28 0 28; }
+.nav-button {
+    -fx-background-color: transparent;
+    -fx-background-radius: 0;
+    -fx-padding: 10 16 10 16;
+    -fx-text-fill: -muted;
+    -fx-font-size: 15px;
+    -fx-border-color: transparent;
+    -fx-border-width: 0 0 3 0;
+    -fx-cursor: hand;
+}
+.nav-button:hover { -fx-text-fill: -ink; }
+.nav-button:selected {
+    -fx-text-fill: -ink;
+    -fx-font-weight: bold;
+    -fx-border-color: transparent transparent -saffron-deep transparent;
+}
+/* Fareyle tıklanınca değil, yalnızca klavyeyle gelindiğinde çizilir. İçeride durur: şeridin kenarı dışarıdakini keserdi. */
+.nav-button:focus-visible {
+    -fx-background-color: -saffron-deep, -sheet;
+    -fx-background-insets: 4 2 3 2, 6 4 5 4;
+    -fx-background-radius: 6, 4;
+}
+
+/* ---------- sayfa ---------- */
+.content { -fx-background-color: -paper; }
+.page { -fx-padding: 26 32 26 32; }
+.page-tight { -fx-padding: 10 32 10 32; }
+.section-title { -fx-font-size: 20px; -fx-font-weight: bold; }
+
+.side-panel {
+    -fx-padding: 0 0 0 26;
+    -fx-border-color: transparent transparent transparent -line;
+    -fx-border-width: 0 0 0 1;
+}
+
+.plain-scroll, .plain-scroll > .viewport {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+}
+.plain-scroll { -fx-padding: 0; -fx-background-insets: 0; }
+/* Yalnızca klavyeyle gelindiğinde çizilir; alanın dışında durur ki içerik kaymasın. */
+.plain-scroll:focus-visible {
+    -fx-background-color: -saffron-deep, -paper;
+    -fx-background-insets: -4, -2;
+    -fx-background-radius: 6, 4;
+}
+
+/* Pencereyi dolduran alanın dışında yer yoktur; çerçeve içine, sayfanın boş kenarına çizilir. */
+.page-scroll:focus-visible {
+    -fx-background-insets: 0, 2;
+    -fx-background-radius: 0;
+}
+
+/* ---------- bit kareleri ---------- */
+.bit {
+    -fx-min-width: 22; -fx-pref-width: 22; -fx-max-width: 22;
+    -fx-min-height: 22; -fx-pref-height: 22; -fx-max-height: 22;
+    -fx-alignment: center;
+    -fx-font-family: "Consolas";
+    -fx-font-size: 12px;
+    -fx-background-radius: 3;
+    -fx-border-radius: 3;
+    -fx-border-width: 1;
+}
+.bit-off {
+    -fx-background-color: white;
+    -fx-border-color: #C3CDC8;
+    -fx-text-fill: #66756F;
+}
+.bit-on {
+    -fx-background-color: -saffron;
+    -fx-border-color: -saffron-deep;
+    -fx-text-fill: #3A2900;
+    -fx-font-weight: bold;
+}
+.bit-large {
+    -fx-min-width: 30; -fx-pref-width: 30; -fx-max-width: 30;
+    -fx-min-height: 30; -fx-pref-height: 30; -fx-max-height: 30;
+    -fx-font-size: 15px;
+}
+
+/* ---------- eleman tablosu ---------- */
+.element-table {
+    -fx-background-color: -sheet;
+    -fx-border-color: -line;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-padding: 0;
+    -fx-table-cell-border-color: transparent;
+}
+.element-table:focus-visible { -fx-border-color: -saffron-deep; -fx-border-width: 2; }
+.element-table .column-header-background {
+    -fx-background-color: -sheet;
+    -fx-border-color: transparent transparent -ink transparent;
+    -fx-border-width: 0 0 2 0;
+}
+.element-table .column-header, .element-table .filler {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-size: 40;
+}
+/* table-head: sütun genişliği, başlığın bu stille çizilmiş örneğinden ölçülür. */
+.element-table .column-header .label, .table-head {
+    -fx-text-fill: -muted;
+    -fx-font-weight: bold;
+    -fx-font-size: 14px;
+    -fx-alignment: center-left;
+    -fx-padding: 0 0 0 6;
+}
+.element-table .table-row-cell {
+    -fx-background-color: -sheet;
+    -fx-border-color: transparent transparent #E6EBE8 transparent;
+    -fx-border-width: 0 0 1 0;
+}
+.element-table .table-row-cell.group-end {
+    -fx-border-color: transparent transparent #9FB0A9 transparent;
+    -fx-border-width: 0 0 2 0;
+}
+.element-table .table-row-cell:hover { -fx-background-color: #EEF2EF; }
+/* Soldaki koyu şerit: açık sarı zemin projektörde beyazdan ayırt edilmez. */
+.element-table .table-row-cell:selected {
+    -fx-background-color: -saffron-deep, #F6E9C4;
+    -fx-background-insets: 0, 0 0 0 4;
+    -fx-table-cell-border-color: transparent;
+}
+.element-table .table-row-cell:selected .label { -fx-text-fill: -ink; }
+.element-table .table-cell { -fx-padding: 0 8 0 8; -fx-alignment: center-left; }
+
+/* ---------- çarpım sonucu ---------- */
+.op-sign {
+    -fx-font-family: "Cambria";
+    -fx-font-size: 30px;
+    -fx-text-fill: -muted;
+    -fx-padding: 28 0 0 0;
+}
+.equation { -fx-font-size: 28px; }
+.factor-line { -fx-font-size: 22px; }
+/* Uzun metnin küçük puntosu: eş öncelikli kurallardan sonra yazılan geçerli olduğu için ikisinin de altında durur. */
+.equation-long { -fx-font-size: 18px; }
+.form-name { -fx-font-style: italic; -fx-font-size: 20px; -fx-min-width: 54; }
+.form-hex { -fx-font-size: 22px; -fx-font-weight: bold; }
+.forms {
+    -fx-padding: 12 22 12 22;
+    -fx-background-color: -sheet;
+    -fx-border-color: -line;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+}
+
+.steps {
+    -fx-padding: 10 22 10 22;
+    -fx-background-color: -sheet;
+    -fx-border-color: -line;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+}
+.steps-head { -fx-text-fill: -muted; -fx-font-size: 13px; -fx-font-weight: bold; }
+.tag-add { -fx-text-fill: -saffron-deep; -fx-font-weight: bold; }
+
+/* ---------- matris ---------- */
+/* Köşeli parantez üst üste üç zemindir: dolu kutu, içi, sonra üst ve alt çizginin ortası. */
+.matrix-bracket {
+    -fx-background-color: -ink, -paper, -paper;
+    -fx-background-insets: 0, 2 3 2 3, 0 12 0 12;
+    -fx-padding: 4 9 4 9;
+}
+/* En küçük genişlik verilmez: CSS'teki değer koddaki USE_PREF_SIZE değerini ezer ve uzun hex kısalır. */
+.toggle-button.matrix-cell {
+    -fx-background-color: transparent;
+    -fx-background-radius: 4;
+    -fx-text-fill: -ink;
+    -fx-font-family: "Consolas";
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-padding: 3 12 3 12;
+    -fx-graphic-text-gap: 0;
+    -fx-cursor: hand;
+}
+.toggle-button.matrix-cell:hover { -fx-background-color: #EEF2EF; }
+/* Çerçeveler kenarlık değil üst üste iki zemindir: kenarlık hücreyi büyütür, odak geldikçe matris oynardı. */
+.toggle-button.matrix-cell:selected { -fx-background-color: -saffron-deep, #F6E9C4; -fx-background-insets: 0, 1; }
+.toggle-button.matrix-cell:focused { -fx-background-color: -saffron-deep, #F6E9C4; -fx-background-insets: 0, 3; }
+.cell-poly { -fx-font-size: 14px; -fx-text-fill: -muted; }
+.matrix-cell:selected .cell-poly { -fx-text-fill: -ink-soft; }
+
+/* ---------- matris adımları ---------- */
+.small-math { -fx-font-size: 15px; }
+.sum-rule {
+    -fx-min-height: 2; -fx-pref-height: 2; -fx-max-height: 2;
+    -fx-background-color: -ink;
+}
+.sum-hex { -fx-text-fill: -saffron-deep; -fx-font-size: 17px; }
+
+/* ---------- Rabin testi ---------- */
+.chip-bad {
+    -fx-text-fill: white;
+    -fx-background-color: #B3261E;
+    -fx-border-color: #8C1D17;
+}
+.verdict {
+    -fx-padding: 16 22 16 22;
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
+    -fx-border-width: 0 0 0 5;
+}
+.verdict-ok { -fx-background-color: #E4ECE8; -fx-border-color: -ink; }
+.verdict-bad { -fx-background-color: #F6E3E1; -fx-border-color: -error; }
+
+.step-title { -fx-font-size: 16px; -fx-font-weight: bold; }
+.sub-block {
+    -fx-padding: 10 0 4 14;
+    -fx-border-color: transparent transparent transparent -line;
+    -fx-border-width: 0 0 0 3;
+}
+.mark {
+    -fx-min-width: 26; -fx-min-height: 26;
+    -fx-alignment: center;
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 13;
+    -fx-text-fill: white;
+}
+.mark-ok { -fx-background-color: -ink; }
+.mark-bad { -fx-background-color: -error; }
+.chain-key { -fx-font-weight: bold; -fx-text-fill: -ink; }
+.mono.chain-key { -fx-text-fill: -saffron-deep; }
+
+.hyperlink.text-link {
+    -fx-text-fill: -ink;
+    -fx-underline: true;
+    -fx-padding: 0;
+    -fx-font-size: 14px;
+    -fx-border-color: transparent;
+    -fx-border-width: 0 0 2 0;
+}
+/* JavaFX bağlantının odağını ince ve kesik çizer; biçimi de ezilmezse çizgi güç görünür. */
+.hyperlink.text-link:focused { -fx-border-color: -saffron-deep; -fx-border-style: solid; }
+
+/* ---------- boş durum ---------- */
+.empty-title { -fx-font-size: 18px; -fx-font-weight: bold; }
+
+/* ---------- kaydırma çubuğu ---------- */
+.scroll-bar { -fx-background-color: transparent; }
+/* Ok düğmeleri aşağıda kaldırıldığı için kalınlık elle verilir; tablolar yoksa çubuğu sıfır kalınlıkta çizer. */
+.scroll-bar:vertical { -fx-pref-width: 8; }
+.scroll-bar:horizontal { -fx-pref-height: 8; }
+.scroll-bar .thumb { -fx-background-color: -edge; -fx-background-radius: 4; }
+.scroll-bar .increment-button, .scroll-bar .decrement-button { -fx-padding: 0; }
+.scroll-bar .increment-arrow, .scroll-bar .decrement-arrow { -fx-shape: " "; -fx-padding: 0; }
+
+/* ---------- sağda devamı olan alan ---------- */
+.scroll-cue {
+    -ground: -sheet;
+    -fx-background-color: linear-gradient(to right, transparent, -ground 55%);
+    -fx-text-fill: -saffron-deep;
+    -fx-font-size: 26px;
+    -fx-font-weight: bold;
+    -fx-alignment: center-right;
+    -fx-padding: 0 6 0 0;
+}
+.on-paper > .scroll-cue { -ground: -paper; }
