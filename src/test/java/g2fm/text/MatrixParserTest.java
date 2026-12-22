@@ -115,6 +115,7 @@ class MatrixParserTest {
                 messageFor("1 x^4"));
         assertEquals("A matrisi, 2. satır, 2. sütun: \"zz\" okunamadı. Polinom (x^3+x+1), onaltılık (0xB), ikilik (0b1011) ya da "
                 + "onluk (11) yaz.", messageFor("1 2\n\n3 zz"));
+        assertEquals("A matrisi, 1. satır, 2. sütun: \"F\" okunamadı. Onaltılık için 0xF yaz.", messageFor("1 F"));
     }
 
     @Test

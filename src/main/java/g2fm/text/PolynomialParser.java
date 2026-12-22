@@ -79,7 +79,21 @@ public final class PolynomialParser implements Parser<Polynomial> {
         if (compact.matches(".*[xX+].*")) {
             return withoutNote(readTerms(input, List.of(compact.split("\\+", -1))));
         }
-        throw new InputException(quote(input) + " okunamadı. " + EXAMPLES);
+        throw new InputException(quote(input) + " okunamadı. " + hint(compact));
+    }
+
+    /**
+     * Ön eki unutulan onaltılık sayı en sık yapılan yanlıştır; genel örnekler yerine doğrusu söylenir. Ön eksiz onaltılık kabul
+     * edilmez: {@code 10} hem onluk hem onaltılık okunabilirdi. 63 bite sığmayan sayı önerilmez, önerilen metin de reddedilirdi.
+     */
+    private static String hint(String compact) {
+        if (compact.matches("[0-9A-Fa-f]+")) {
+            BigInteger value = new BigInteger(compact, 16);
+            if (value.bitLength() - 1 <= Polynomial.MAX_DEGREE) {
+                return "Onaltılık için " + Notation.HEX.format(new Polynomial(value.longValueExact()), 0) + " yaz.";
+            }
+        }
+        return EXAMPLES;
     }
 
     private static Polynomial readPrefixed(String input, String compact, int radix, String digits, String allowed)

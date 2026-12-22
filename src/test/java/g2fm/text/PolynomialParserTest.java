@@ -90,7 +90,12 @@ class PolynomialParserTest {
                 repeated("x^1", "x+x^1"),
                 repeated("1", "1+1"),
                 repeated("x^0", "1+x^0"),
-                quoted("\"%s\" okunamadı. " + EXAMPLES, "abc", "12a", "3.5", "1,2", "²", "٣"),
+                quoted("\"%s\" okunamadı. " + EXAMPLES, "zz", "3.5", "1,2", "²", "٣", "F0000000000000000", "800000000000000A"),
+                bareHex("0xF", "F", "f"),
+                bareHex("0xABC", "abc"),
+                bareHex("0x12A", "12a"),
+                bareHex("0xAB", "00ab"),
+                bareHex("0x7FFFFFFFFFFFFFFF", "7FFFFFFFFFFFFFFF"),
                 quoted("\"%s\" çok büyük: derecesi 63, en çok 62 olabilir.", "9223372036854775808", "0x8000000000000000"))
                 .flatMap(s -> s);
     }
@@ -107,6 +112,11 @@ class PolynomialParserTest {
     private static Stream<Arguments> notATerm(String term, String input) {
         return errors("\"" + term + "\" bir polinomun terimi olamaz: katsayılar yalnızca 0 ya da 1 olur. Onluk sayı + ile toplanmaz, "
                 + "tek başına yazılır.", input);
+    }
+
+    /** Ön eki unutulan onaltılık sayının doğrusu ekrandaki yazımla önerilir; 63 bite sığmayan önerilmez (E10a). */
+    private static Stream<Arguments> bareHex(String suggested, String... inputs) {
+        return quoted("\"%s\" okunamadı. Onaltılık için " + suggested + " yaz.", inputs);
     }
 
     private static Stream<Arguments> repeated(String term, String input) {
