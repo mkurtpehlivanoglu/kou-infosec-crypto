@@ -1,10 +1,13 @@
 """[GRUP 3] Problem 4 (Arayüz) birim testleri (pencere açmadan _hesapla ve kontrat doğrulaması)."""
 
+import ast
 import re
+import string
 import sys
 import time
 import tkinter as tk
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from src.contracts import (
@@ -19,6 +22,7 @@ from src.contracts import (
 from src.gf2m import GF2m
 from src.sbox import Kriptanaliz, SKutusuUretici
 from src.ui import UygulamaArayuzu
+from src.ui.dil import INGILIZCE, Dil
 from src.ui.window import GERCEK_AES, _us_bul
 
 ORNEK_SBOX_4BIT = [0, 1, 9, 14, 13, 11, 7, 6, 15, 2, 12, 5, 10, 4, 3, 8]
@@ -170,7 +174,7 @@ class TestUI(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, r"en fazla GF\(2\^10\)"):
             ui._hesapla("x^11 + x^2 + 1", "x^-1")
 
-    def test_koyu_tema_ve_sim_efekti(self) -> None:
+    def test_koyu_tema(self) -> None:
         try:
             kok = tk.Tk()
         except tk.TclError as hata:
@@ -181,16 +185,16 @@ class TestUI(unittest.TestCase):
         self.ui._arayuz_kur(kok)
         self.ui._guncelle()
         self.assertEqual(self.ui._tema, "acik")
-        self.assertEqual(kok.cget("bg"), "#FFF5F8")
+        self.assertEqual(kok.cget("bg"), "#FFFFFF")
 
         self.ui._tema_degistir()
         self.assertEqual(self.ui._tema, "koyu")
-        self.assertEqual(kok.cget("bg"), "#1F0A18")
-        self.assertEqual(self.ui._tuval.cget("bg"), "#1F0A18")
+        self.assertEqual(kok.cget("bg"), "#0F172A")
+        self.assertEqual(self.ui._tuval.cget("bg"), "#0F172A")
         self.assertEqual(self.ui._kart_widget[1][0].cget("bg"), "#052E16")
 
         self.ui._ornek_yukle("x^4 + x + 1", "x^3")
-        self.assertEqual(self.ui._kart_widget[1][0].cget("bg"), "#4A0D0D")
+        self.assertEqual(self.ui._kart_widget[1][0].cget("bg"), "#450A0A")
 
         # Animasyonlar: hücre hesabı, GF α kuvvetleri, sayarak gelen kart (olay döngüsü
         # çalışmadan da son değer hemen yazılır)
@@ -202,12 +206,96 @@ class TestUI(unittest.TestCase):
         self.assertTrue(self.ui._gf_durum["bitti"])
         self.assertTrue(self.ui._kart_vars[2].get().startswith("δ = "))
 
-        self.ui._sim_ekle(100, 100)
-        self.assertEqual(len(self.ui._simler), 1)
-
         self.ui._tema_degistir()
         self.assertEqual(self.ui._tema, "acik")
-        self.assertEqual(kok.cget("bg"), "#FFF5F8")
+        self.assertEqual(kok.cget("bg"), "#FFFFFF")
+
+
+class _Kayitli(dict):
+    """Karşılığı bulunmayan metinleri not eden sözlük."""
+
+    def __init__(self) -> None:
+        super().__init__(INGILIZCE)
+        self.eksik: set[str] = set()
+
+    def get(self, metin: str, yoksa: str | None = None) -> str | None:
+        if metin not in self:
+            self.eksik.add(metin)
+        return super().get(metin, yoksa)
+
+
+class TestDil(unittest.TestCase):
+    """Türkçe/İngilizce sözlüğünün kaynak kodla uyumu."""
+
+    def test_sozluk_kaynakla_uyumlu(self) -> None:
+        dugumler = [
+            d for dosya in Path("src").rglob("*.py") if dosya.name != "dil.py"
+            for d in ast.walk(ast.parse(dosya.read_text(encoding="utf-8")))
+        ]
+        sabitler = {d.value for d in dugumler if isinstance(d, ast.Constant)}
+        self.assertEqual(set(INGILIZCE) - sabitler, set())  # kullanılmayan ya da eskimiş çeviri
+        kaliplar = [  # c("..."), self._c("..." if .. else "...") ve ("...", {alanlar}) yazımları
+            d.args[0] for d in dugumler if isinstance(d, ast.Call) and d.args
+            and getattr(d.func, "attr", getattr(d.func, "id", "")) in ("c", "_c")
+        ] + [d.elts[0] for d in dugumler if isinstance(d, ast.Tuple) and len(d.elts) == 2
+             and isinstance(d.elts[1], ast.Dict)]
+        metinler = {m.value for k in kaliplar
+                    for m in ((k.body, k.orelse) if isinstance(k, ast.IfExp) else (k,))
+                    if isinstance(m, ast.Constant)}
+        self.assertGreater(len(metinler), 60)
+        self.assertEqual(metinler - set(INGILIZCE), set())  # İngilizcesi unutulmuş metin
+        for tr, en in INGILIZCE.items():
+            if re.search(r"= #\{ x", tr):  # küme gösterimi, doldurulacak alan değil
+                continue
+            with self.subTest(metin=tr):
+                alanlar = [{a for _, a, _, _ in string.Formatter().parse(m) if a}
+                           for m in (tr, en)]
+                self.assertEqual(*alanlar)
+
+    def test_hata_mesajlari_cevrilir(self) -> None:
+        dil = Dil()
+        dil.kod = "en"
+        ui = UygulamaArayuzu(GF2m, SKutusuUretici(), Kriptanaliz())
+        p = "x^4 + x + 1"
+        for polinom, ifade, beklenen in [
+            ("", "x", "Invalid polynomial: '' — terms must be of the form"),
+            ("(2x^4 + 1)/2", "x", "Invalid polynomial: '(2x^4 + 1)/2' — parentheses, "
+                                  "multiplication and division are not allowed, enter the "
+                                  "expanded polynomial (e.g. x^4 + x + 1); coefficients in"),
+            ("x^4 - x - 1", "x", "Invalid polynomial: 'x^4 - x - 1' — subtraction equals"),
+            ("0b12", "x", "Invalid polynomial: '0b12'"),
+            ("x^99999", "x", "Unsupported degree (expected 2..16): 'x^99999'"),
+            ("x", "x", "Unsupported degree (expected 2..16): 'x'"),
+            ("x^4 + 1", "x", "The polynomial is reducible, it must be irreducible: 'x^4 + 1'"),
+            ("x^11 + x^2 + 1", "x", "Tables are shown only up to GF(2^10): 'x^11 + x^2 + 1'"),
+            (p, "", "Invalid expression: '' — The mapping expression cannot be empty."),
+            (p, "0x", "Invalid expression: '0x' — Malformed number: '0x'"),
+            (p, "x ? 1", "Invalid expression: 'x ? 1' — Invalid character in the expression: "
+                         "'?' (position 3)"),
+            (p, "x^", "Invalid expression: 'x^' — The expression ended unexpectedly."),
+            (p, "ters x", "Invalid expression: 'ters x' — Expected '(', found 'x'."),
+            (p, "99", "Invalid expression: '99' — Constant 99 is not an element of GF(2^4) "
+                      "(must be in 0 .. 15)."),
+            (p, "(" * 70, f"Invalid expression: '{'(' * 57}...' — Parentheses can be nested at "
+                          "most 64 levels deep."),
+            (p, "x^2^3", "Invalid expression: 'x^2^3' — Ambiguous exponent chain; use"),
+            (p, "2 3", "Invalid expression: '2 3' — The number (3) may only appear at the start "
+                       "of a term; use '*'."),
+            (p, "x)", "Invalid expression: 'x)' — Unexpected part in the expression: ')'"),
+            (p, "x^x", "Invalid expression: 'x^x' — The exponent must be an integer, found 'x'."),
+            (p, "y", "Invalid expression: 'y' — Unknown name: 'y'. Available: x, a/α, ters(...), "
+                     "inv(...)."),
+            (p, "*x", "Invalid expression: '*x' — Unexpected symbol: '*'"),
+        ]:
+            with self.subTest(polinom=polinom, ifade=ifade):
+                with self.assertRaises(ValueError) as yakalanan:
+                    ui._hesapla(polinom, ifade)
+                cevrilen = dil.hata(str(yakalanan.exception))
+                self.assertTrue(cevrilen.startswith(beklenen), cevrilen)
+                self.assertNotRegex(cevrilen, "[çğışöüÇĞİŞÖÜ]")
+                dil.kod = "tr"
+                self.assertEqual(dil.hata(str(yakalanan.exception)), str(yakalanan.exception))
+                dil.kod = "en"
 
 
 class TestGercekArayuz(unittest.TestCase):
@@ -304,7 +392,7 @@ class TestGercekArayuz(unittest.TestCase):
         # Kareler elle ilerletilir; yoksa sunum, sonuç okunmadan sonraki sahneye geçebilir.
         with mock.patch.object(s, "_zamanla", lambda _ad, _ms, *is_: siradaki.append(is_)):
             s.git(no)
-            while siradaki[-1][0] != s.git:
+            while siradaki and siradaki[-1][0] != s.git:
                 fonk, *arg = siradaki.pop()
                 fonk(*arg)
         return s.tuval.itemcget("altyazi", "text")
@@ -325,6 +413,77 @@ class TestGercekArayuz(unittest.TestCase):
         lat = self.ui._son_analiz.lat[a][b]
         self.assertIn(f"LAT = {lat + 8} − 8 = {lat}", yazilar)
 
+    def _ekran_yazilari(self) -> list[str]:
+        """Penceredeki bütün yazılar: düğmeler, etiketler, sekmeler, tablolar, tuvaller."""
+        yazilar = [self.kok.title()]
+        kuyruk: list[tk.Misc] = [self.kok]
+        while kuyruk:
+            w = kuyruk.pop()
+            kuyruk += w.winfo_children()
+            if isinstance(w, tk.Canvas):
+                yazilar += [w.itemcget(i, "text") for i in w.find_all() if w.type(i) == "text"]
+            elif isinstance(w, tk.Text):
+                yazilar.append(w.get("1.0", tk.END))
+            elif w.winfo_class() == "Treeview":
+                yazilar += [w.heading(k, "text") for k in w["columns"]]
+            elif w.winfo_class() == "TNotebook":
+                yazilar += [w.tab(i, "text") for i in w.tabs()]
+            elif "text" in w.keys():
+                yazilar.append(str(w.cget("text")))
+        return yazilar
+
+    def test_ingilizcede_turkce_yazi_kalmaz(self) -> None:
+        ilk = self._ekran_yazilari()
+        kayit = _Kayitli()
+        with mock.patch("src.ui.dil.INGILIZCE", kayit):
+            self.ui._dil_degistir()
+            for polinom, ifade in [("x^4 + x + 1", "x^-1"), ("x^4 + x^3 + x^2 + x + 1", "x^3"),
+                                   ("x^6 + x + 1", "x"), GERCEK_AES, ("x^4 + 1", "x")]:
+                self.ui._ornek_yukle(polinom, ifade)
+                yazilar = []
+                for atla in (self.ui._gf_anim_atla, self.ui._sbox_anim_atla):
+                    atla()
+                    yazilar += self._ekran_yazilari()
+                if self.ui._son_sbox is not None:
+                    self.ui._sunum_baslat()
+                    self._bekle(lambda: self.ui._sunum.no == 0)
+                    for no in range(6):
+                        self._sahne_sonu(no)
+                        yazilar += self._ekran_yazilari()
+                    self.ui._defter.select(0)
+                    self._bekle(lambda: self.ui._sunum.no is None)
+                turkce = {y for y in yazilar if re.search("[çğışöüÇĞİŞÖÜ]", y)} - {"Türkçe"}
+                self.assertEqual(turkce, set())
+        # Yalnızca dilden bağımsız sütun adları ve örnek düğmeleri sözlükte yer almaz.
+        self.assertEqual({m for m in kayit.eksik if "GF(2^" not in m},
+                         {"x", "S(x)", "x (Hex)", "S(x) (Hex)"})
+        self.ui._ornek_yukle("x^4 + x + 1", "x^-1")
+        self.ui._dil_degistir()  # Türkçeye dönünce ekran açılıştakiyle aynı
+        self.assertEqual(self._ekran_yazilari(), ilk)
+
+    def test_dil_degisimi_durumu_korur(self) -> None:
+        self.ui._hucre_sec("ddt", 1, 2)
+        self.ui._tema_degistir()
+        self.ui._dil_degistir()
+        self.assertEqual(self.ui._kart_vars[0].get(), "GF(2^4) • 16 elements")
+        self.assertEqual(self.ui._kart_vars[1].get(), "Yes")
+        self.assertEqual(self.ui._matris_ui["ddt"]["secili"], (1, 2))
+        self.assertIn("Let us compute", self.ui._matris_ui["ddt"]["metin"].get("1.0", tk.END))
+        self.assertEqual(self.kok.cget("bg"), "#0F172A")
+        s = self.ui._sunum
+        self.ui._sunum_baslat()
+        self._bekle(lambda: s.no == 0)
+        s.git(2)
+        s.duraklat()
+        self.ui._dil_degistir()  # sunum duraklatılmışken aynı sahnede kalır
+        self.assertEqual((s.no, s.duraklatildi), (2, True))
+        self.assertEqual(s._dugmeler[1].cget("text"), "Devam")
+        self.ui._ornek_yukle("x^4 + 1", "x")  # hata mesajı da dille birlikte değişir
+        self.ui._dil_degistir()
+        self.assertTrue(self.ui._uyari_var.get().startswith("The polynomial is reducible"))
+        self.ui._dil_degistir()
+        self.assertTrue(self.ui._uyari_var.get().startswith("Polinom indirgenebilir"))
+
     def test_sunum_denetimleri(self) -> None:
         s = self.ui._sunum
         s.git(3)  # sunum açılmadan sahneye gidilmez
@@ -343,7 +502,7 @@ class TestGercekArayuz(unittest.TestCase):
             self.kok.tk.call("after", 1)
         self.assertEqual((s.no, s.tuval.find_withtag("altyazi")), (2, ()))
         self.ui._tema_degistir()
-        self.assertEqual(s.tuval.cget("bg"), "#1F0A18")
+        self.assertEqual(s.tuval.cget("bg"), "#0F172A")
         self.ui._ornek_yukle("x^4 + 1", "x^-1")  # sunum sürerken hatalı giriş
         self.assertIsNone(s.no)
         self.assertFalse(s.duraklatildi)

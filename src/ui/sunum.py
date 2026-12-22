@@ -53,9 +53,11 @@ class Sunum:
         zamanla: Callable[..., None],
         durdur: Callable[[str], None],
         isi_rengi: Callable[..., tuple[str, bool]],
-        tema_dugmesi: Callable[[tk.Misc], ttk.Button],
+        ek_dugmeler: tuple[Callable[[tk.Misc], ttk.Button], ...],
         cikis: Callable[[], None],
+        cevir: Callable[..., str],
     ) -> None:
+        self._c = cevir
         self._renkler, self._isi_rengi = renkler, isi_rengi
         self._zamanla, self._durdur = zamanla, durdur
         self.duraklatildi = False
@@ -67,23 +69,23 @@ class Sunum:
         cubuk = tk.Frame(self.cerceve)
         kaydet(cubuk, bg="bg")
         cubuk.pack(side=tk.BOTTOM, fill=tk.X, pady=(8, 0))
-        for metin, komut in (("◀ Geri", lambda: self.git((self.no or 0) - 1)),
-                             ("Duraklat", self.duraklat),
-                             ("İleri ▶", lambda: self.git((self.no or 0) + 1))):
-            dugme = ttk.Button(cubuk, text=metin, width=10, style="Ornek.TButton", command=komut)
-            dugme.pack(side=tk.LEFT, padx=(0, 6))
-            if metin == "Duraklat":
-                self._duraklat_btn = dugme
-        ttk.Button(cubuk, text="Sunumdan çık", style="Ornek.TButton", command=cikis).pack(
-            side=tk.RIGHT)
-        tema_dugmesi(cubuk).pack(side=tk.RIGHT, padx=(0, 6))
+        self._dugmeler: list[ttk.Button] = []
+        for komut in (lambda: self.git((self.no or 0) - 1), self.duraklat,
+                      lambda: self.git((self.no or 0) + 1)):
+            dugme = ttk.Button(cubuk, width=9, style="Ornek.TButton", command=komut)
+            dugme.pack(side=tk.LEFT, padx=(0, 4))
+            self._dugmeler.append(dugme)
+        self._dugmeler.append(ttk.Button(cubuk, style="Ornek.TButton", command=cikis))
+        self._dugmeler[-1].pack(side=tk.RIGHT)
+        for kur in ek_dugmeler:
+            kur(cubuk).pack(side=tk.RIGHT, padx=(0, 4))
         self._adim_lbl: list[tk.Label] = []
-        for i, (ad, _) in enumerate(self._sahneler()):
-            lbl = tk.Label(cubuk, text=f"{i + 1}. {ad}", font=F_KUCUK, padx=8, pady=3,
-                           cursor="hand2")
+        for i in range(len(self._sahneler())):
+            lbl = tk.Label(cubuk, font=F_KUCUK, padx=5, pady=3, cursor="hand2")
             lbl.bind("<Button-1>", lambda _e, i=i: self.git(i))
             lbl.pack(side=tk.LEFT, padx=(6 if i == 0 else 0, 0))
             self._adim_lbl.append(lbl)
+        self.metinleri_yenile()
 
         self.tuval = tk.Canvas(self.cerceve, highlightthickness=0)
         kaydet(self.tuval, bg="bg")
@@ -99,6 +101,15 @@ class Sunum:
         return (("Yol haritası", self._sahne_yol), ("Cisim çarkı", self._sahne_cark),
                 ("S-kutusu", self._sahne_sbox), ("DDT", self._sahne_ddt),
                 ("LAT", self._sahne_lat), ("Sonuç", self._sahne_sonuc))
+
+    def metinleri_yenile(self) -> None:
+        """Düğmeleri ve sahne adlarını seçili dilde yazar."""
+        for dugme, metin in zip(self._dugmeler, (
+                "◀ Geri", "Devam" if self.duraklatildi else "Duraklat", "İleri ▶",
+                "Sunumdan çık")):
+            dugme.configure(text=self._c(metin))
+        for i, (lbl, (ad, _)) in enumerate(zip(self._adim_lbl, self._sahneler())):
+            lbl.configure(text=f"{i + 1}. {self._c(ad)}")
 
     # --- oynatıcı ---------------------------------------------------------------------------
     def baslat(
@@ -145,7 +156,7 @@ class Sunum:
 
     def _duraklat_ayarla(self, durum: bool) -> None:
         self.duraklatildi = durum
-        self._duraklat_btn.configure(text="Devam" if durum else "Duraklat")
+        self.metinleri_yenile()
 
     def _sahne_kur(self) -> None:
         t = self.tuval
@@ -222,20 +233,22 @@ class Sunum:
     # --- 1. yol haritası --------------------------------------------------------------------
     def _sahne_yol(self) -> Iterator[int]:
         r, W, H, t = self.r, self.W, self.H, self.tuval
-        self._baslik("Polinomdan kriptanalize", "Bir S-kutusu nasıl doğar, gücü nasıl ölçülür?")
+        c = self._c
+        self._baslik(c("Polinomdan kriptanalize"),
+                     c("Bir S-kutusu nasıl doğar, gücü nasıl ölçülür?"))
         g, y = W * 0.185, H * 0.53
         gx, boy = g / 2, min(200, H * 0.26)
         polinom = self._polinom()
         duraklar = (
-            (W * 0.13, y, "Polinom", polinom, None),
-            (W * 0.37, y, f"GF(2^{self.m})", f"{self.n} eleman", self._simge_cark),
-            (W * 0.61, y, "S-kutusu", f"S(x) = {self.ifade}", self._simge_kutu),
-            (W * 0.86, y - boy * 0.62, "DDT", "fark saldırısı", self._simge_sutun),
-            (W * 0.86, y + boy * 0.62, "LAT", "doğrusal saldırı", self._simge_terazi),
+            (W * 0.13, y, c("Polinom"), polinom, None),
+            (W * 0.37, y, f"GF(2^{self.m})", c("{n} eleman", n=self.n), self._simge_cark),
+            (W * 0.61, y, c("S-kutusu"), f"S(x) = {self.ifade}", self._simge_kutu),
+            (W * 0.86, y - boy * 0.62, "DDT", c("fark saldırısı"), self._simge_sutun),
+            (W * 0.86, y + boy * 0.62, "LAT", c("doğrusal saldırı"), self._simge_terazi),
         )
         ust = max(94, y - boy * 1.14 - 34)
-        for ad, x0, x1 in (("ÜRETİM", duraklar[0][0] - gx, duraklar[2][0] + gx),
-                           ("KRİPTANALİZ", duraklar[3][0] - gx, duraklar[3][0] + gx)):
+        for ad, x0, x1 in ((c("ÜRETİM"), duraklar[0][0] - gx, duraklar[2][0] + gx),
+                           (c("KRİPTANALİZ"), duraklar[3][0] - gx, duraklar[3][0] + gx)):
             self._yazi((x0 + x1) / 2, ust, ad, F_ORTA, r["ikincil"])
             t.create_line(x0, ust + 17, x1, ust + 17, fill=r["cizgi"], width=2)
         oklar = {1: (0, 1), 2: (1, 2), 3: (2, 3), 4: (2, 4)}
@@ -263,7 +276,7 @@ class Sunum:
                        width=g - 12, justify=tk.CENTER)
             yield from self._ucur(etiket, 0, 40, 0, 0, 17)
             yield 350
-        self._altyazi("Her durağı sırayla canlandıralım")
+        self._altyazi(c("Her durağı sırayla canlandıralım"))
 
     def _polinom(self) -> str:
         p = self.cisim.polinom
@@ -307,8 +320,11 @@ class Sunum:
         r, W, H, t = self.r, self.W, self.H, self.tuval
         kuvvetler = self.cisim.elemanlar("kuvvet")[1:]
         N, m, ustte = len(kuvvetler), self.m, self.cisim.uretec == 2
-        ek = "" if ustte else f"   (üreteç α = {self.bilgi[self.cisim.uretec].polinom})"
-        self._baslik(f"GF(2^{m}): α çarkı", f"Her adımda bir önceki eleman α ile çarpılır{ek}")
+        c = self._c
+        ek = "" if ustte else c("   (üreteç α = {uretec})",
+                                uretec=self.bilgi[self.cisim.uretec].polinom)
+        self._baslik(c("GF(2^{m}): α çarkı", m=m),
+                     c("Her adımda bir önceki eleman α ile çarpılır") + ek)
         cx, cy, R = W * 0.31, H / 2 + 22, min(W * 0.25, (H - 226) / 2)
         yari = max(1.5, min(21, math.pi * R / N * 0.82))
         yer = [(cx + R * math.sin(2 * math.pi * k / N), cy - R * math.cos(2 * math.pi * k / N))
@@ -362,8 +378,9 @@ class Sunum:
             tasti = ustte and son and kuvvetler[son - 1] >> (m - 1) & 1
             kalan = self.bilgi[self.cisim.us(2, m)].polinom
             t.itemconfigure(ipucu, fill=r["vurgu"] if tasti else r["ikincil"], text=(
-                _us_yaz(f"Taştı! x^{m} yerine {kalan} konur") if tasti
-                else "Bitler bir sola kaydı" if son and ustte else "Başlangıç" if not son else ""))
+                _us_yaz(c("Taştı! x^{m} yerine {kalan} konur", m=m, kalan=kalan)) if tasti
+                else c("Bitler bir sola kaydı") if son and ustte
+                else c("Başlangıç") if not son else ""))
             yield bekle * (2 if tasti and N <= TEK_TEK_SINIR else 1)
         if N <= 64:
             t.tag_lower(t.create_line(*yer[-1], *yer[0], fill=r["basari"], width=3))
@@ -371,14 +388,14 @@ class Sunum:
             for k in range(N):
                 t.itemconfigure(f"dugum{k}", fill=renk, outline=renk)
             yield 220
-        self._altyazi(f"α^{N} = 1: çark kapandı, 0 dışındaki {N} elemanın hepsi üretildi",
+        self._altyazi(c("α^{n} = 1: çark kapandı, 0 dışındaki {n} elemanın hepsi üretildi", n=N),
                       r["basari"])
 
     # --- 3. S-kutusu ------------------------------------------------------------------------
     def _sahne_sbox(self) -> Iterator[int]:
         r, W, H, t, n, tablo = self.r, self.W, self.H, self.tuval, self.n, self.sbox.tablo
-        self._baslik("S-kutusu: her giriş bir yuvaya uçar",
-                     f"S(x) = {self.ifade}   ·   sağdaki yuvalar çıkış değerleridir")
+        self._baslik(self._c("S-kutusu: her giriş bir yuvaya uçar"),
+                     self._c("S(x) = {f}   ·   sağdaki yuvalar çıkış değerleridir", f=self.ifade))
         sutun = 1 << (self.m + 1) // 2
         satir = n // sutun
         c = min(W * 0.32 / sutun, (H - 200) / satir, 92)
@@ -411,8 +428,8 @@ class Sunum:
                     self._yazi(ox - sutun * c / 2 - 10, merkez(ox, k * sutun)[1], f"{k:X}", F_KUCUK,
                                r["ikincil"])
             ust -= 18
-        self._yazi(sol, ust, "GİRİŞ  x", F_ORTA)
-        self._yazi(sag, ust, "ÇIKIŞ  S(x)", F_ORTA)
+        self._yazi(sol, ust, self._c("GİRİŞ  x"), F_ORTA)
+        self._yazi(sag, ust, self._c("ÇIKIŞ  S(x)"), F_ORTA)
         bg, bh = min(W * 0.085, 100), min(H * 0.2, 130)
         self._kutu(orta - bg, cy - bh, orta + bg, cy + bh, r["ana"], r["ana"], "makine", 5)
         self._yazi(orta, cy - 12, "S", ("Segoe UI", 44, "bold"), r["beyaz"])
@@ -447,7 +464,7 @@ class Sunum:
                     self._yazi(*merkez(sag, y), self._hx(y) + (f"×{dolu[y]}" if cakisma else ""),
                                F_ORTA if cakisma and c >= 70 else F_KUCUK if cakisma else yazi_t,
                                r["hata" if cakisma else "basari"], f"cy{y}")
-            t.itemconfigure(sayac, text=f"{x + 1} / {n} giriş")
+            t.itemconfigure(sayac, text=self._c("{x} / {n} giriş", x=x + 1, n=n))
             if n > TEK_TEK_SINIR:
                 t.itemconfigure(simdi, text=f"{self._hx(x)} → {self._hx(y)}")
                 t.delete("iz")  # son işlenen girişin izlediği yol
@@ -461,19 +478,19 @@ class Sunum:
         t.delete("iz")
         bos = dolu.count(0)
         if bos:
-            self._altyazi(f"Birebir değil: {bos} yuva boş kaldı, kırmızı yuvalara birden fazla "
-                          "giriş düştü", r["hata"])
+            self._altyazi(self._c("Birebir değil: {bos} yuva boş kaldı, kırmızı yuvalara birden "
+                                  "fazla giriş düştü", bos=bos), r["hata"])
         else:
-            self._altyazi("Her yuvaya tam bir giriş düştü: S-kutusu birebir, geri çözülebilir",
-                          r["basari"])
+            self._altyazi(self._c("Her yuvaya tam bir giriş düştü: S-kutusu birebir, geri "
+                                  "çözülebilir"), r["basari"])
 
     # --- 4. DDT -----------------------------------------------------------------------------
     def _sahne_ddt(self) -> Iterator[int]:
         r, W, H, t, n, s = self.r, self.W, self.H, self.tuval, self.n, self.sbox.tablo
         a = self.hucreler["ddt"][0]
-        self._baslik("DDT: fark deneyi",
-                     f"Girişleri hep {self._hx(a)} kadar farklı iki değer seç, "
-                     "çıkışların farkını say")
+        self._baslik(self._c("DDT: fark deneyi"),
+                     self._c("Girişleri hep {a} kadar farklı iki değer seç, çıkışların farkını say",
+                             a=self._hx(a)))
         y1, y2, yo = H * 0.22, H * 0.38, H * 0.30
         x_g, x_s, x_c, x_f = W * 0.2, W * 0.4, W * 0.58, W * 0.72
         yazilar = []
@@ -497,7 +514,7 @@ class Sunum:
         for v in range(0, maks + 1, max(2, maks // 8 * 2)):  # DDT değerleri hep çifttir
             t.create_line(sol, taban - v * birim, W - 50, taban - v * birim, fill=r["kenar"])
             self._yazi(sol - 12, taban - v * birim, str(v), F_KUCUK, r["ikincil"], anchor=tk.E)
-        self._yazi(34, (taban + H * 0.5) / 2, "kaç kez?", F_KUCUK, r["ikincil"], angle=90)
+        self._yazi(34, (taban + H * 0.5) / 2, self._c("kaç kez?"), F_KUCUK, r["ikincil"], angle=90)
         t.create_line(sol, taban, W - 50, taban, fill=r["ikincil"], width=2)
         bosluk = min(4.0, gen * 0.15)
         for b in range(n):
@@ -538,32 +555,36 @@ class Sunum:
         t.create_line(sol, cizgi_y, W - 50, cizgi_y, fill=r["vurgu"], dash=(6, 4), width=2)
         enler = [self._hx(b) for b in range(n) if say[b] == maks]
         liste = ", ".join(enler[:6]) + (", ..." if len(enler) > 6 else "")
-        self._yazi(W - 50, cizgi_y - 13, f"en yüksek = {maks}   (çıkış farkı {liste})", F_NORMAL,
-                   r["vurgu"], anchor=tk.E)
+        self._yazi(W - 50, cizgi_y - 13,
+                   self._c("en yüksek = {maks}   (çıkış farkı {liste})", maks=maks, liste=liste),
+                   F_NORMAL, r["vurgu"], anchor=tk.E)
         for b in range(n):
             if say[b] == maks:
                 t.itemconfigure(f"s{b}", fill=r["vurgu"])
-        self._altyazi(f"δ = {self.analiz.max_ddt}: sütunlar ne kadar alçaksa saldırgan farkı o "
-                      "kadar zor tahmin eder")
+        self._altyazi(self._c("δ = {d}: sütunlar ne kadar alçaksa saldırgan farkı o kadar zor "
+                              "tahmin eder", d=self.analiz.max_ddt))
 
     # --- 5. LAT -----------------------------------------------------------------------------
     def _sahne_lat(self) -> Iterator[int]:
         r, W, H, t, n, m = self.r, self.W, self.H, self.tuval, self.n, self.m
         a, b = self.hucreler["lat"]
-        self._baslik("LAT: doğrusallık terazisi",
-                     f"Γa = {a:0{m}b} ve Γb = {b:0{m}b} maskeleri seçili; giriş ve çıkış eşit mi?")
+        c = self._c
+        self._baslik(c("LAT: doğrusallık terazisi"),
+                     c("Γa = {a} ve Γb = {b} maskeleri seçili; giriş ve çıkış eşit mi?",
+                       a=f"{a:0{m}b}", b=f"{b:0{m}b}"))
         px, py, kol = W * 0.31, H * 0.31, min(W * 0.18, 270)
         t.create_polygon(px, py, px - 15, H - 92, px + 15, H - 92, fill=r["cizgi"], outline="")
         self._kutu(px - 80, H - 98, px + 80, H - 82, r["cizgi"], r["cizgi"], yari=6)
         t.create_line(px - kol - 30, py, px + kol + 30, py, fill=r["ikincil"], dash=(4, 4))
-        self._yazi(px - kol - 30, py - 12, "denge", F_KUCUK, r["ikincil"], anchor=tk.W)
+        self._yazi(px - kol - 30, py - 12, c("denge"), F_KUCUK, r["ikincil"], anchor=tk.W)
         if n > 32:
-            self._yazi(px, H - 66, f"● = {n // 32} giriş", F_KUCUK, r["ikincil"])
+            self._yazi(px, H - 66, c("● = {k} giriş", k=n // 32), F_KUCUK, r["ikincil"])
         sag = W * 0.8
         self._kutu(sag - W * 0.16, H * 0.2, sag + W * 0.16, H * 0.74, r["kart"], r["kenar"])
         satir = [self._yazi(sag, H * o, "", f, justify=tk.CENTER) for o, f in (
             (0.26, F_ORTA), (0.35, F_ORTA), (0.42, F_ORTA), (0.52, F_BASLIK), (0.63, F_ORTA))]
-        self._yazi(sag, H * 0.69, f"denge noktası: 2^{m - 1} = {n // 2}", F_KUCUK, r["ikincil"])
+        self._yazi(sag, H * 0.69, c("denge noktası: 2^{us} = {yari}", us=m - 1, yari=n // 2),
+                   F_KUCUK, r["ikincil"])
 
         def ciz(egim: float, esit: int, farkli: int) -> tuple[tuple[float, float], ...]:
             """Kolu verilen eğimle (sol aşağı: +) ve kefelerdeki topları çizer."""
@@ -572,8 +593,8 @@ class Sunum:
             dx, dy = kol * math.cos(egim), kol * math.sin(egim)
             t.create_line(px - dx, py + dy, px + dx, py - dy, fill=r["ana"], width=8,
                           capstyle=tk.ROUND, tags="terazi")
-            for yon, adet, ad, renk in ((-1, esit, "eşit", r["basari"]),
-                                        (1, farkli, "farklı", r["hata"])):
+            for yon, adet, ad, renk in ((-1, esit, c("eşit"), r["basari"]),
+                                        (1, farkli, c("farklı"), r["hata"])):
                 ux, uy = px + yon * dx, py - yon * dy
                 ky = uy + H * 0.27
                 for k in (-70, 70):
@@ -605,7 +626,8 @@ class Sunum:
                 esit, farkli = esit + tamam, farkli + (not tamam)
             renk = r["basari"] if tamam else r["hata"]
             for oge, yazi in zip(satir, (f"x = {self._hx(x)}", f"Γa•x = {sol_b}",
-                                         f"Γb•S(x) = {sag_b}", "eşit" if tamam else "farklı")):
+                                         f"Γb•S(x) = {sag_b}",
+                                         c("eşit" if tamam else "farklı"))):
                 t.itemconfigure(oge, text=yazi)
             t.itemconfigure(satir[3], fill=renk)
             if n <= TEK_TEK_SINIR:
@@ -623,13 +645,13 @@ class Sunum:
             egim = yeni
         lat = esit - n // 2
         t.itemconfigure(satir[4], text=f"LAT = {esit} − {n // 2} = {lat}", fill=r["vurgu"])
-        self._altyazi(f"Denge = doğrusal ilişki yok. Bu S-kutusunda en büyük sapma "
-                      f"{self.analiz.max_lat}")
+        self._altyazi(c("Denge = doğrusal ilişki yok. Bu S-kutusunda en büyük sapma {lat}",
+                        lat=self.analiz.max_lat))
 
     # --- 6. sonuç ---------------------------------------------------------------------------
     def _sahne_sonuc(self) -> Iterator[int]:
         r, W, H, t, n, an = self.r, self.W, self.H, self.tuval, self.n, self.analiz
-        self._baslik("Sonuç", f"{self._polinom()}   ·   S(x) = {self.ifade}")
+        self._baslik(self._c("Sonuç"), f"{self._polinom()}   ·   S(x) = {self.ifade}")
         boy = int(min(W * 0.31, H - 220))
         y0 = H / 2 + 10 - boy / 2
         ortuler = []
@@ -648,7 +670,8 @@ class Sunum:
                             x0, yy, g))
             t.create_rectangle(x0 - 2, yy - 2, x0 + g + 1, yy + g + 1, outline=r["cizgi"], width=2)
             self._yazi(x, yy - 20, ad, F_ORTA)
-            aciklama = "pembe: +   turkuaz: −" if isaretli else "belirgin renk: sık görülen fark"
+            aciklama = self._c("mavi: +   kırmızı: −" if isaretli
+                               else "belirgin renk: sık görülen fark")
             self._yazi(x, yy + g + 18, aciklama, F_KUCUK, r["ikincil"])
         for i in range(1, 56):
             for oge, x0, yy, g in ortuler:
@@ -664,19 +687,19 @@ class Sunum:
         yay = t.create_arc(gx - R, gy - R, gx + R, gy + R, start=90, extent=0, style=tk.ARC,
                            outline=r["ana"], width=16)
         yuzde = self._yazi(gx, gy - 8, "", F_BASLIK)
-        self._yazi(gx, gy + 20, "doğrusal değil", F_KUCUK, r["ikincil"])
+        self._yazi(gx, gy + 20, self._c("doğrusal değil"), F_KUCUK, r["ikincil"])
         for i in range(1, 43):
             d = _yumusat(i / 42) * oran
             t.itemconfigure(yay, extent=-359.9 * d)
-            t.itemconfigure(yuzde, text=f"%{round(100 * d)}")
+            t.itemconfigure(yuzde, text=self._c("%{oran}", oran=round(100 * d)))
             yield KARE_MS
         renk = r["basari" if self.sbox.birebir else "hata"]
         for i, (metin, yr) in enumerate((
                 (f"NLM = {an.dogrusalsizlik} / {self.nlm_ust}", r["ana"]),
                 (f"δ = {an.max_ddt}", r["ana"]),
-                ("Birebir" if self.sbox.birebir else "Birebir değil", renk))):
+                (self._c("Birebir" if self.sbox.birebir else "Birebir değil"), renk))):
             yy, etiket = gy + R + 42 + i * 46, f"kart{i}"
             self._kutu(gx - 100 + 60, yy - 18, gx + 100 + 60, yy + 18, r["kart"], yr, etiket)
             self._yazi(gx + 60, yy, metin, F_ORTA, yr, etiket)
             yield from self._ucur(etiket, 60, 0, 0, 0, 14)
-        self._altyazi("En belirgin kareler saldırganın aradığı zayıf noktalardır")
+        self._altyazi(self._c("En belirgin kareler saldırganın aradığı zayıf noktalardır"))
