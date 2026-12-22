@@ -8,20 +8,20 @@ Bu dosya, 3 grubun `main` üzerinde birleşmesinin ardından yapılan entegrasyo
 
 ### Grup 1 — `src/gf2m/field.py`
 - [x] `GF2m.carp` negatif `b` girdisinde sonsuz döngüye giriyordu; `topla`/`carp`/`us` metotlarında `m`-bit aralık maskesi eksikti (`4eedd45`).
-- [x] İndirgenebilir polinomda mesaj ters anlam veriyordu (`"Polinom indirgenemez: ..."`). Artık `"Polinom indirgenebilir, indirgenemez olmalı: 'x^4 + 1'"` yazıyor; `AGENTS.md`'deki örnek de düzeltildi (`8fa8f55`, `b905d19`).
-- [x] `"0b10011"` gösterimi ve `"x^4 + 0"` içindeki `0` terimi artık tanınıyor (`8fa8f55`).
-- [x] `"x^1000000000"` gibi dev üsler belleği taşırmıyor, `ValueError` veriyor (`b905d19`).
-- [x] S-kutusu ifadesindeki binlerce haneli üsler arayüzü saniyelerce donduruyordu; üs `2^m − 1` ile kısaltılıyor (`f72be28`).
+- [x] İndirgenebilir polinomda mesaj ters anlam veriyordu (`"Polinom indirgenemez: ..."`). Artık `"Polinom indirgenebilir, indirgenemez olmalı: 'x^4 + 1'"` yazıyor; `AGENTS.md`'deki örnek de düzeltildi (`696cf57`, `cb9ccd3`).
+- [x] `"0b10011"` gösterimi ve `"x^4 + 0"` içindeki `0` terimi artık tanınıyor (`696cf57`).
+- [x] `"x^1000000000"` gibi dev üsler belleği taşırmıyor, `ValueError` veriyor (`cb9ccd3`).
+- [x] S-kutusu ifadesindeki binlerce haneli üsler arayüzü saniyelerce donduruyordu; üs `2^m − 1` ile kısaltılıyor (`96db2d3`).
 
 ### Grup 2 — `src/sbox/`
-- [x] Derin iç içe parantez `RecursionError` vermiyor; en fazla 64 kat kabul ediliyor, fazlası `ValueError` (`84107ff`).
-- [x] `2 * -x` ve `x / 2` çalışıyor (`84107ff`).
-- [x] `analiz_et([0])` ve `analiz_et([True, False])` reddediliyor (`84107ff`).
+- [x] Derin iç içe parantez `RecursionError` vermiyor; en fazla 64 kat kabul ediliyor, fazlası `ValueError` (`b98e0e3`).
+- [x] `2 * -x` ve `x / 2` çalışıyor (`b98e0e3`).
+- [x] `analiz_et([0])` ve `analiz_et([True, False])` reddediliyor (`b98e0e3`).
 
 ### Grup 3 — `src/ui/`
 - [x] Büyük derecede donma (`MAKS_M = 10` sınırı) ve hata sonrası eski sonuçların ekranda kalması giderildi (`cca87fd`).
-- [x] Hesaplama sürerken bekleme imleci gösteriliyor; AES ısı haritası tek resim olarak çizildiği için hızlandı (`f72be28`).
-- [x] S-kutusu üretim animasyonu, canlı şema ve animasyonlu `6. Sunum` sekmesi eklendi (`f72be28`, `76cd3ea`).
+- [x] Hesaplama sürerken bekleme imleci gösteriliyor; AES ısı haritası tek resim olarak çizildiği için hızlandı (`96db2d3`).
+- [x] S-kutusu üretim animasyonu, canlı şema ve animasyonlu `6. Sunum` sekmesi eklendi (`96db2d3`, `2388ded`).
 
 ---
 
