@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
 class TextInputsTest {
 
     private static String pasted(TextInputControl input, String text) {
-        TextInputs.prepare(input);
+        TextInputs.prepare(input, Fx.turkish());
         input.selectAll();
         input.replaceSelection(text);
         return input.getText();
@@ -62,7 +62,7 @@ class TextInputsTest {
 
             // Baştaki boş satır bütünüyle silinseydi önündeki 1 ile arkasındaki 2, 12 olurdu.
             TextArea input = new TextArea("1");
-            TextInputs.prepare(input);
+            TextInputs.prepare(input, Fx.turkish());
             input.appendText("\n".repeat(Blanks.MAX_PASTED_LINES) + "2");
             assertEquals("1\n2", input.getText());
             return null;
@@ -73,7 +73,7 @@ class TextInputsTest {
     void caretStaysAfterPastedText() throws Exception {
         Fx.call(() -> {
             TextArea input = new TextArea("5 6");
-            TextInputs.prepare(input);
+            TextInputs.prepare(input, Fx.turkish());
             input.positionCaret(0);
 
             input.replaceSelection("1 2\r\n3 4\r\n");
@@ -94,7 +94,7 @@ class TextInputsTest {
     void menuOffersOnlyWhatIsPossible() throws Exception {
         Fx.call(() -> {
             TextField input = new TextField("12");
-            TextInputs.prepare(input);
+            TextInputs.prepare(input, Fx.turkish());
             assertEquals(List.of("Yapıştır", "Tümünü seç"), enabledIn(input));
 
             input.selectAll();
@@ -116,7 +116,7 @@ class TextInputsTest {
         Fx.call(() -> {
             MainView view = App.createView(new GaloisField(new Polynomial(0x4000000020000001L)));
             List<Integer> counts = new ArrayList<>();
-            for (ToggleButton tab : Fx.all(view.getTop(), ToggleButton.class)) {
+            for (ToggleButton tab : Fx.tabs(view)) {
                 tab.setSelected(true);
                 Fx.layout(view, 980, 680);
                 counts.add(Fx.all(view.getCenter(), TextInputControl.class).size());

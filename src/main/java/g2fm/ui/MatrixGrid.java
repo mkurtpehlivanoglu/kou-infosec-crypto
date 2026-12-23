@@ -2,6 +2,7 @@ package g2fm.ui;
 
 import g2fm.math.Matrix;
 import g2fm.math.Polynomial;
+import g2fm.text.Language;
 import g2fm.text.MatrixText;
 import g2fm.text.Notation;
 import javafx.geometry.Bounds;
@@ -43,8 +44,10 @@ final class MatrixGrid extends HBox {
     /**
      * Matrisi çizer. Seçili hücre yeni matriste de varsa seçili kalır, yoksa ilk hücre seçilir. Seçimi duyurmaz: matrisi veren
      * ekran adımları zaten yeniden çizecektir.
+     *
+     * @param language ekran okuyucunun hücreyi söylediği dil
      */
-    void show(Matrix matrix, int m) {
+    void show(Matrix matrix, int m, Language language) {
         if (selectedRow >= matrix.rowCount() || selectedColumn >= matrix.columnCount()) {
             selectedRow = 0;
             selectedColumn = 0;
@@ -57,7 +60,7 @@ final class MatrixGrid extends HBox {
         for (int row = 0; row < matrix.rowCount(); row++) {
             for (int column = 0; column < matrix.columnCount(); column++) {
                 ToggleButton cell = cell(matrix.at(row, column), m, polynomials);
-                cell.setAccessibleText(MatrixText.spokenCell(row, column, cell.getText()));
+                cell.setAccessibleText(MatrixText.spokenCell(row, column, cell.getText(), language));
                 cell.setToggleGroup(group);
                 cells.add(cell, column, row);
             }

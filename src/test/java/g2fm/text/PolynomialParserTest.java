@@ -21,7 +21,7 @@ class PolynomialParserTest {
     private static final String EXAMPLES =
             "Polinom (x^3+x+1), onaltılık (0xB), ikilik (0b1011) ya da onluk (11) yaz.";
 
-    private final PolynomialParser parser = new PolynomialParser();
+    private final PolynomialParser parser = new PolynomialParser(Language.TURKISH);
 
     static Stream<Arguments> acceptedWithoutNote() {
         return Stream.of(

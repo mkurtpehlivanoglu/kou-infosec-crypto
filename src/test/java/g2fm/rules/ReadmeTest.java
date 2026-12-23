@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import g2fm.math.LogTable;
 import g2fm.math.Polynomial;
+import g2fm.text.Language;
 import g2fm.text.MatrixParser;
 import g2fm.text.Notation;
 import g2fm.text.PolynomialParser;
@@ -39,7 +40,7 @@ class ReadmeTest {
 
         assertFalse(examples.isEmpty());
         for (MatchResult example : examples) {
-            String read = Notation.HEX.format(new PolynomialParser().parse(example.group(1)).value(), 0);
+            String read = Notation.HEX.format(new PolynomialParser(Language.TURKISH).parse(example.group(1)).value(), 0);
             assertEquals(example.group(2), read, example.group(1));
         }
     }

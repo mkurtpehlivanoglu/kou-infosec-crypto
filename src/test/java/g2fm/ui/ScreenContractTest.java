@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import g2fm.math.GaloisField;
 import g2fm.math.Polynomial;
+import g2fm.text.Language;
 import g2fm.text.Notation;
 import java.util.HashSet;
 import java.util.List;
@@ -74,6 +75,7 @@ class ScreenContractTest {
             List<String> direct = sortedTexts(view);
 
             MainView switched = App.createView(App.OPENING_FIELD);
+            Fx.choose(switched, view.language().getValue());
             tabs(switched).get(tab).fire();
             Fx.layout(switched, WIDTH, HEIGHT);
             submit(switched, new Polynomial(modulus));
@@ -146,18 +148,22 @@ class ScreenContractTest {
         return node == null || node.isVisible() && isShown(node.getParent());
     }
 
+    /** Her ekran her dilde sınanır: İngilizce yazılar daha uzun olabilir, kesilmemeli ve pencereden taşmamalıdır. */
     private static void onEveryScreen(long modulus, Consumer<MainView> check) throws Exception {
         GaloisField field = new GaloisField(new Polynomial(modulus));
         int count = Fx.call(() -> tabs(App.createView(field)).size());
-        for (int i = 0; i < count; i++) {
-            int tab = i;
-            Fx.call(() -> {
-                MainView view = App.createView(field);
-                tabs(view).get(tab).fire();
-                Fx.layout(view, WIDTH, HEIGHT);
-                check.accept(view);
-                return null;
-            });
+        for (Language language : Language.values()) {
+            for (int i = 0; i < count; i++) {
+                int tab = i;
+                Fx.call(() -> {
+                    MainView view = App.createView(field);
+                    Fx.choose(view, language);
+                    tabs(view).get(tab).fire();
+                    Fx.layout(view, WIDTH, HEIGHT);
+                    check.accept(view);
+                    return null;
+                });
+            }
         }
     }
 
@@ -172,7 +178,7 @@ class ScreenContractTest {
     }
 
     private static List<ToggleButton> tabs(MainView view) {
-        return Fx.all(view.getTop(), ToggleButton.class);
+        return Fx.tabs(view);
     }
 
     private static int selectedTab(MainView view) {

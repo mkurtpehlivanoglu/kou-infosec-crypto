@@ -22,31 +22,35 @@ public final class MatrixParser implements Parser<Matrix> {
 
     private final String name;
     private final ElementParser elements;
+    private final Language language;
 
-    /** @param name iletide geçen ad, örneğin "A" */
-    public MatrixParser(String name, GaloisField field) {
+    /**
+     * @param name     iletide geçen ad, örneğin "A"
+     * @param language iletilerin dili
+     */
+    public MatrixParser(String name, GaloisField field, Language language) {
         this.name = name;
-        this.elements = new ElementParser(field);
+        this.elements = new ElementParser(field, language);
+        this.language = language;
     }
 
     /** Çarpılabilmek için A matrisinin sütun sayısı B matrisinin satır sayısına eşit olmalıdır. */
-    public static void requireMultipliable(Matrix a, Matrix b) throws InputException {
+    public static void requireMultipliable(Matrix a, Matrix b, Language language) throws InputException {
         if (a.columnCount() != b.rowCount()) {
-            throw new InputException("Boyutlar uyumsuz: A " + MatrixText.size(a) + ", B " + MatrixText.size(b)
-                    + ". A matrisinin sütun sayısı (" + a.columnCount() + "), B matrisinin satır sayısına (" + b.rowCount()
-                    + ") eşit olmalı.");
+            throw new InputException(InputMessage.MATRIX_MISMATCH.in(language, MatrixText.size(a), MatrixText.size(b),
+                    a.columnCount(), b.rowCount()));
         }
     }
 
     @Override
     public Parsed<Matrix> parse(String text) throws InputException {
         if (Blanks.normalize(text).isEmpty()) {
-            throw new InputException(name + " matrisi boş. En az bir satır yaz.");
+            throw error(InputMessage.MATRIX_EMPTY, name);
         }
         List<String> rows = rows(text);
-        requireAtMostMax(rows.size(), "satır");
+        requireAtMostMax(rows.size(), InputMessage.MATRIX_TOO_MANY_ROWS);
         List<List<String>> cells = rows.stream().map(MatrixParser::cells).toList();
-        requireAtMostMax(cells.stream().mapToInt(List::size).max().orElseThrow(), "sütun");
+        requireAtMostMax(cells.stream().mapToInt(List::size).max().orElseThrow(), InputMessage.MATRIX_TOO_MANY_COLUMNS);
 
         List<List<Polynomial>> values = new ArrayList<>();
         Optional<String> noted = Optional.empty();
@@ -63,7 +67,7 @@ public final class MatrixParser implements Parser<Matrix> {
             values.add(rowValues);
         }
         requireEqualLengths(values);
-        return new Parsed<>(new Matrix(values), noted.map(MatrixParser::decimalNote));
+        return new Parsed<>(new Matrix(values), noted.map(this::decimalNote));
     }
 
     /** Matris satırları. Boş metin satırı atlanır; {@code ;} ile ayrılmış boş satır ise yazım hatasıdır. */
@@ -93,7 +97,7 @@ public final class MatrixParser implements Parser<Matrix> {
         }
         int empty = rows.indexOf("");
         if (empty >= 0) {
-            throw new InputException(name + " matrisi, " + (rowsBefore + empty + 1) + ". satır boş.");
+            throw error(InputMessage.MATRIX_ROW_EMPTY, name, rowsBefore + empty + 1);
         }
         return rows;
     }
@@ -116,20 +120,20 @@ public final class MatrixParser implements Parser<Matrix> {
     }
 
     private Parsed<Polynomial> read(String cell, int row, int column) throws InputException {
-        String where = name + " matrisi, " + (row + 1) + ". satır, " + (column + 1) + ". sütun: ";
         if (cell.isEmpty()) {
-            throw new InputException(where + "değer yok.");
+            throw error(InputMessage.MATRIX_CELL, name, row + 1, column + 1, InputMessage.MATRIX_CELL_EMPTY.in(language));
         }
         try {
             return elements.parse(cell);
         } catch (InputException e) {
-            throw new InputException(where + e.getMessage());
+            throw error(InputMessage.MATRIX_CELL, name, row + 1, column + 1, e.getMessage());
         }
     }
 
-    private void requireAtMostMax(int count, String what) throws InputException {
+    /** @param tooMany satır ya da sütun için ileti */
+    private void requireAtMostMax(int count, InputMessage tooMany) throws InputException {
         if (count > MAX_SIZE) {
-            throw new InputException(name + " matrisi çok büyük: " + count + " " + what + " var, en çok " + MAX_SIZE + " olabilir.");
+            throw error(tooMany, name, count, MAX_SIZE);
         }
     }
 
@@ -137,14 +141,17 @@ public final class MatrixParser implements Parser<Matrix> {
         int first = rows.getFirst().size();
         for (int row = 1; row < rows.size(); row++) {
             if (rows.get(row).size() != first) {
-                throw new InputException(name + " matrisi: 1. satırda " + first + ", " + (row + 1) + ". satırda "
-                        + rows.get(row).size() + " eleman var; satırlar eşit uzunlukta olmalı.");
+                throw error(InputMessage.MATRIX_UNEQUAL_ROWS, name, first, row + 1, rows.get(row).size());
             }
         }
     }
 
     /** Her hücre için ayrı not yazılsaydı 16 × 16 matriste 256 not olurdu; ilk örnek yeter. */
-    private static String decimalNote(String cell) {
-        return PolynomialParser.quote(cell) + " gibi değerler onluk okundu. İkilik için 0b" + PolynomialParser.shorten(cell) + " yaz.";
+    private String decimalNote(String cell) {
+        return InputMessage.MATRIX_DECIMAL_NOTE.in(language, PolynomialParser.quote(cell), PolynomialParser.shorten(cell));
+    }
+
+    private InputException error(InputMessage message, Object... values) {
+        return new InputException(message.in(language, values));
     }
 }

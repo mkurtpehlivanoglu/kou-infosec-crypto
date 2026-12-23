@@ -28,6 +28,6 @@ class FieldTextTest {
     @Test
     void rejectionEndsWithActiveField() {
         assertEquals("x⁴ + 1 indirgenebilir; cisim kurmaz. Etkin cisim değişmedi: GF(2⁴).",
-                FieldText.rejection("x⁴ + 1 indirgenebilir; cisim kurmaz.", FIELD));
+                FieldText.rejection("x⁴ + 1 indirgenebilir; cisim kurmaz.", FIELD, Language.TURKISH));
     }
 }

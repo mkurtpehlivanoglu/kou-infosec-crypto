@@ -135,7 +135,7 @@
 }
 
 /* ---------- sekmeler ---------- */
-.nav { -fx-padding: 0 28 0 28; }
+.nav { -fx-padding: 0 32 0 28; }
 .nav-button {
     -fx-background-color: transparent;
     -fx-background-radius: 0;
@@ -158,6 +158,41 @@
     -fx-background-insets: 4 2 3 2, 6 4 5 4;
     -fx-background-radius: 6, 4;
 }
+
+/* ---------- dil seçicisi ---------- */
+/*
+ * Bitişik iki parçalı tek kutu; sekmelerden böyle ayrılır. Seçili parça koyu zeminlidir. Yazısı kalınlaşmaz: genişlik değişip sağa
+ * hizalı seçici kaymasın. Ortadaki kenar çizilmez, iki parça arasında çift çizgi olmasın. Odak içeride çizilir;
+ * koyu zeminde safran tek başına seçilmediği için arada beyaz bir çizgi vardır.
+ */
+.language-button {
+    -fx-background-color: white;
+    -fx-background-radius: 0 5 5 0;
+    -fx-border-color: -line;
+    -fx-border-width: 1 1 1 0;
+    -fx-border-radius: 0 5 5 0;
+    -fx-padding: 3 10 3 10;
+    -fx-text-fill: -muted;
+    -fx-font-size: 12px;
+    -fx-cursor: hand;
+}
+.language-button.first {
+    -fx-background-radius: 5 0 0 5;
+    -fx-border-width: 1 0 1 1;
+    -fx-border-radius: 5 0 0 5;
+}
+.language-button:hover { -fx-text-fill: -ink; }
+.language-button:selected {
+    -fx-background-color: -ink-soft;
+    -fx-border-color: -ink-soft;
+    -fx-text-fill: white;
+}
+.language-button:focus-visible {
+    -fx-background-color: -saffron-deep, white, white;
+    -fx-background-insets: 0, 2, 3;
+    -fx-border-color: -saffron-deep;
+}
+.language-button:selected:focus-visible { -fx-background-color: -saffron-deep, white, -ink-soft; }
 
 /* ---------- sayfa ---------- */
 .content { -fx-background-color: -paper; }

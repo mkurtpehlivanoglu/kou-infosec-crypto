@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import g2fm.text.ElementsText;
 import g2fm.text.IntegerParser;
+import g2fm.text.Language;
 import java.util.List;
 import java.util.stream.IntStream;
 import javafx.geometry.Bounds;
@@ -36,7 +37,7 @@ class RangeTableTest {
             assertEquals(List.of("satır 0"), rows().getFirst());
             assertEquals(List.of(), selected());
             assertTrue(texts().contains("Satıra git"), texts().toString());
-            assertTrue(texts().contains("açıklama " + ElementsText.window(RowWindow.MAX_ROWS)), texts().toString());
+            assertTrue(texts().contains("açıklama " + ElementsText.window(RowWindow.MAX_ROWS, Language.TURKISH)), texts().toString());
         });
     }
 
@@ -69,7 +70,7 @@ class RangeTableTest {
     void targetRowIsWholeAtAnyHeight() throws Exception {
         Fx.call(() -> {
             for (int height = 300; height < 340; height += 3) {
-                table = new RangeTable("Başlık", "Satıra git", 38);
+                table = new RangeTable(Texts.untranslated("Başlık"), Texts.untranslated("Satıra git"), 38, Fx.turkish());
                 show(HUGE);
                 Fx.layout(table, 420, height);
                 for (long target : new long[] {HUGE - 1, 70_000, HUGE - 2, 0, HUGE - 1}) {
@@ -162,7 +163,7 @@ class RangeTableTest {
 
     private void onTable(long total, Runnable check) throws Exception {
         Fx.call(() -> {
-            table = new RangeTable("Başlık", "Satıra git", 30);
+            table = new RangeTable(Texts.untranslated("Başlık"), Texts.untranslated("Satıra git"), 30, Fx.turkish());
             table.separateEvery(4);
             show(total);
             // Kullanıcı kutuya ancak tablo çizildikten sonra yazabilir.
@@ -174,7 +175,7 @@ class RangeTableTest {
 
     private void show(long total) {
         table.show("açıklama", total, List.of(Tables.textColumn("Sütun", "satır " + (total - 1), i -> "satır " + i, "mono")),
-                new IntegerParser("Satır", total - 1));
+                new IntegerParser("Satır", total - 1, Language.TURKISH));
     }
 
     private TextField gotoInput() {

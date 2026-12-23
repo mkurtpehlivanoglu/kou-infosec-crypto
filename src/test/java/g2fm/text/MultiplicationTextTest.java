@@ -39,13 +39,13 @@ class MultiplicationTextTest {
     @Test
     void explanationNamesReductionRule() {
         assertEquals("İlk satır a, sonraki her satır öncekinin x katıdır; derece 8 olunca x⁸ ≡ x⁴ + x³ + x + 1 (mod f) kuralıyla "
-                + "indirgenir. b'nin biti 1 olan satırlar XOR ile toplanır.", MultiplicationText.explanation(AES));
+                + "indirgenir. b'nin biti 1 olan satırlar XOR ile toplanır.", MultiplicationText.explanation(AES, Language.TURKISH));
     }
 
     /** Tek satırlık tabloda x ile çarpma da indirgeme de yoktur. */
     @Test
     void explanationOfSingleRow() {
         assertEquals("Tablo tek satırdır: b'nin biti 1 ise a eklenir, 0 ise atlanır. İndirgeme gerekmez.",
-                MultiplicationText.explanation(new GaloisField(new Polynomial(0b11))));
+                MultiplicationText.explanation(new GaloisField(new Polynomial(0b11)), Language.TURKISH));
     }
 }

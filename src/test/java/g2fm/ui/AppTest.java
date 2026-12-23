@@ -4,9 +4,11 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import g2fm.text.Language;
 import java.util.List;
 import javafx.application.Platform;
 import javafx.geometry.Rectangle2D;
+import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.DialogPane;
 import javafx.scene.image.Image;
@@ -141,6 +143,52 @@ class AppTest {
         });
 
         assertEquals(List.of("GF(2⁴)", "f(x) = x⁴ + x + 1"), texts.subList(0, 2));
+    }
+
+    /** Pencerenin başlığı da seçili dildedir (F22). */
+    @Test
+    void windowTitleFollowsLanguage() throws Exception {
+        List<String> titles = Fx.call(() -> {
+            Stage stage = openApp();
+            try {
+                String turkish = stage.getTitle();
+                Fx.choose((MainView) stage.getScene().getRoot(), Language.ENGLISH);
+                return List.of(turkish, stage.getTitle());
+            } finally {
+                stage.close();
+            }
+        });
+
+        assertEquals(List.of("GF(2^m) Sonlu Cisim", "GF(2^m) Finite Field"), titles);
+    }
+
+    /** Hata penceresi de seçili dilde açılır; JavaFX'in kendi yazıları yalnızca İngilizce olduğundan hepsi ayrıca verilir. */
+    @Test
+    void unexpectedErrorFollowsLanguage() throws Exception {
+        Stage stage = Fx.call(AppTest::openApp);
+        try {
+            Fx.call(() -> {
+                Fx.choose((MainView) stage.getScene().getRoot(), Language.ENGLISH);
+                return null;
+            });
+            Platform.runLater(() -> {
+                throw new IllegalStateException("deneme hatası");
+            });
+
+            Stage dialog = Fx.call(() -> (Stage) Window.getWindows().stream()
+                    .filter(window -> window != stage && window.isShowing()).findFirst().orElseThrow());
+            DialogPane pane = (DialogPane) dialog.getScene().getRoot();
+
+            assertEquals("Error", dialog.getTitle());
+            assertEquals("An unexpected error occurred. It was caused by the program, not by your input.", pane.getHeaderText());
+            assertEquals("OK", ((Button) pane.lookupButton(pane.getButtonTypes().getFirst())).getText());
+        } finally {
+            Fx.call(() -> {
+                Thread.currentThread().setUncaughtExceptionHandler(null);
+                List.copyOf(Window.getWindows()).forEach(Window::hide);
+                return null;
+            });
+        }
     }
 
     /** Yakalanmayan hata yalnızca konsola yazılsaydı kullanıcı düğmenin neden çalışmadığını bilemezdi. */

@@ -136,7 +136,7 @@ class RabinScreenTest {
             Fx.all(view.getTop(), Hyperlink.class).getFirst().fire();
             Fx.layout(view, 1240, 820);
 
-            ToggleButton selected = Fx.all(view.getTop(), ToggleButton.class).stream().filter(ToggleButton::isSelected)
+            ToggleButton selected = Fx.tabs(view).stream().filter(ToggleButton::isSelected)
                     .findFirst().orElseThrow();
             assertEquals("İndirgenemezlik (Rabin)", selected.getText());
             assertEquals("x^4+1", Fx.all(view.getCenter(), TextField.class).getFirst().getText());
@@ -228,7 +228,7 @@ class RabinScreenTest {
 
     private void onScreen(GaloisField field, Runnable check) throws Exception {
         Fx.call(() -> {
-            screen = new RabinScreen();
+            screen = new RabinScreen(Fx.turkish());
             screen.showField(field);
             check.run();
             return null;

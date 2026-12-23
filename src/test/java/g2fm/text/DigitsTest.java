@@ -11,10 +11,12 @@ class DigitsTest {
 
     @Test
     void countIsGroupedByThree() {
-        assertEquals("0", Digits.count(0));
-        assertEquals("999", Digits.count(999));
-        assertEquals("1.024", Digits.count(1024));
-        assertEquals("4.611.686.018.427.387.904", Digits.count(1L << 62));
+        assertEquals("0", Digits.count(0, Language.TURKISH));
+        assertEquals("999", Digits.count(999, Language.TURKISH));
+        assertEquals("1.024", Digits.count(1024, Language.TURKISH));
+        assertEquals("4.611.686.018.427.387.904", Digits.count(1L << 62, Language.TURKISH));
+        assertEquals("1,024", Digits.count(1024, Language.ENGLISH));
+        assertEquals("4,611,686,018,427,387,904", Digits.count(1L << 62, Language.ENGLISH));
     }
 
     @Test

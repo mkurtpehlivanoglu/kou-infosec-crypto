@@ -6,10 +6,12 @@ import g2fm.math.Polynomial;
 /** Bir cismi anlatan cümleler. */
 public final class FieldText {
 
-    /** Kutudaki cisim henüz onaylanmamışken görünür. */
-    public static final String PENDING = "Henüz kurulmadı. \"Cismi kur\" düğmesine ya da Enter tuşuna bas.";
-
     private FieldText() {
+    }
+
+    /** Kutudaki cisim henüz onaylanmamışken görünür. Düğmenin adı ondaki yazıdan alınır ki ikisi ayrışmasın. */
+    public static String pending(Language language) {
+        return InputMessage.PENDING.in(language, Caption.CONSTRUCT_FIELD.in(language));
     }
 
     /** {@code GF(2⁴)} */
@@ -30,7 +32,7 @@ public final class FieldText {
     }
 
     /** Ret iletisi. Kullanıcı hangi cisimle hesap yapıldığını bilsin diye etkin cisim her zaman eklenir; f(x) zaten üstte yazar. */
-    public static String rejection(String reason, GaloisField active) {
-        return reason + " Etkin cisim değişmedi: " + name(active) + ".";
+    public static String rejection(String reason, GaloisField active, Language language) {
+        return InputMessage.REJECTED.in(language, reason, name(active));
     }
 }

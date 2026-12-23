@@ -11,7 +11,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class ModulusParserTest {
 
-    private final ModulusParser parser = new ModulusParser();
+    private final ModulusParser parser = new ModulusParser(Language.TURKISH);
 
     @ParameterizedTest
     @ValueSource(strings = {"0", "1", "x^0", "0x1"})

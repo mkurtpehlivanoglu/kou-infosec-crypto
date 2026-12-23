@@ -29,7 +29,7 @@ class InputBoxTest {
     };
 
     private static InputBox<Integer> box(String text) {
-        InputBox<Integer> box = new InputBox<>("a", new TextField(text), value -> "değer " + value);
+        InputBox<Integer> box = new InputBox<>(Texts.untranslated("a"), new TextField(text), value -> "değer " + value, Fx.turkish());
         box.setParser(DIGITS);
         return box;
     }
@@ -116,7 +116,7 @@ class InputBoxTest {
     void typedTextEqualToExampleIsKept() throws Exception {
         Fx.call(() -> {
             TextField input = new TextField();
-            InputBox<Integer> box = new InputBox<>("a", input, value -> "");
+            InputBox<Integer> box = new InputBox<>(Texts.untranslated("a"), input, value -> "", Fx.turkish());
             box.setParser(DIGITS, "8");
             input.setText("");
             input.setText("8");
@@ -132,7 +132,7 @@ class InputBoxTest {
     void exampleIsReplacedUntilUserTypes() throws Exception {
         Fx.call(() -> {
             TextField input = new TextField("7");
-            InputBox<Integer> box = new InputBox<>("a", input, value -> "değer " + value);
+            InputBox<Integer> box = new InputBox<>(Texts.untranslated("a"), input, value -> "değer " + value, Fx.turkish());
             box.setParser(DIGITS);
             List<String> announced = new ArrayList<>();
             box.onChange(() -> announced.add(input.getText()));
@@ -159,7 +159,7 @@ class InputBoxTest {
     void faultyInputIsMarked() throws Exception {
         Fx.call(() -> {
             TextField input = new TextField("yok");
-            InputBox<Integer> box = new InputBox<>("a", input, value -> "");
+            InputBox<Integer> box = new InputBox<>(Texts.untranslated("a"), input, value -> "", Fx.turkish());
             box.setParser(DIGITS);
             input.setText("hâlâ yok");
             assertEquals(1, input.getStyleClass().stream().filter("input-error"::equals).count());

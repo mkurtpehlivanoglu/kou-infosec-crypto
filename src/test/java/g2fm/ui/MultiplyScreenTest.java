@@ -210,7 +210,7 @@ class MultiplyScreenTest {
     void aesStepsFitOpeningWindow() throws Exception {
         Fx.call(() -> {
             MainView view = App.createView(AES);
-            Fx.all(view.getTop(), ToggleButton.class).get(1).fire();
+            Fx.tabs(view).get(1).fire();
             List<TextField> inputs = Fx.all(view.getCenter(), TextField.class);
             inputs.get(0).setText("0x57");
             inputs.get(1).setText("0x83");
@@ -241,7 +241,7 @@ class MultiplyScreenTest {
     @Test
     void failedCopyIsTold() throws Exception {
         Fx.call(() -> {
-            screen = new MultiplyScreen(text -> false);
+            screen = new MultiplyScreen(text -> false, Fx.turkish());
             screen.showField(AES);
             copyLink().fire();
 
@@ -276,7 +276,7 @@ class MultiplyScreenTest {
 
     private void onScreen(GaloisField field, Runnable check) throws Exception {
         Fx.call(() -> {
-            screen = new MultiplyScreen(copied::add);
+            screen = new MultiplyScreen(copied::add, Fx.turkish());
             screen.showField(field);
             check.run();
             return null;

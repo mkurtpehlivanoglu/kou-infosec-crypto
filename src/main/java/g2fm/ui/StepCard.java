@@ -2,6 +2,8 @@ package g2fm.ui;
 
 import g2fm.math.MatrixProduct;
 import g2fm.math.Polynomial;
+import g2fm.text.Caption;
+import g2fm.text.Language;
 import g2fm.text.MatrixText;
 import g2fm.text.Notation;
 import java.util.List;
@@ -27,8 +29,12 @@ final class StepCard extends VBox {
     private final boolean longHex;
     private int line;
 
-    /** Satır ve sütun 0'dan başlar. */
-    StepCard(MatrixProduct product, int row, int column, int m) {
+    /**
+     * Satır ve sütun 0'dan başlar. Kart her seçimde ve her sonuçta yeniden kurulur; bu yüzden yazıları dile bağlanmaz.
+     *
+     * @param language kartın dili
+     */
+    StepCard(MatrixProduct product, int row, int column, int m, Language language) {
         super(10);
         this.m = m;
         longHex = m > Bits.MAX_CELLS;
@@ -45,11 +51,11 @@ final class StepCard extends VBox {
         Region rule = new Region();
         rule.getStyleClass().add("sum-rule");
         table.add(rule, 0, line++, GridPane.REMAINING, 1);
-        addOperation(Widgets.fixed("⊕ toplam", "math", "small-math"),
+        addOperation(Widgets.fixed(Caption.SUM.in(language), "math", "small-math"),
                 MatrixText.sum(terms, m, longHex ? LONG_TERMS_PER_LINE : TERMS_PER_LINE), true);
         addResult(sum, true);
 
-        getChildren().addAll(Widgets.fixed(MatrixText.cellTitle(row, column), "math", "strong"), table);
+        getChildren().addAll(Widgets.fixed(MatrixText.cellTitle(row, column, language), "math", "strong"), table);
         if (m > POLYNOMIAL_MAX_M) {
             getChildren().add(Widgets.paragraph(MatrixText.cellPolynomial(row, column, sum, m), "math", "small-math"));
         }
@@ -77,7 +83,7 @@ final class StepCard extends VBox {
         table.add(Widgets.fixed("=", "muted"), 2, line);
         table.add(hex, 3, line);
         if (!longHex) {
-            table.add(Bits.of(value, m, false), 4, line);
+            table.add(Bits.of(value, m), 4, line);
         }
         if (m <= POLYNOMIAL_MAX_M) {
             Label formula = Widgets.fixed(Notation.POLYNOMIAL.format(value, m), "math", "small-math");

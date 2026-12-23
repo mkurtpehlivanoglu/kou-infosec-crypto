@@ -232,7 +232,7 @@ class ElementsScreenTest {
 
     private void onScreen(GaloisField field, Runnable check) throws Exception {
         Fx.call(() -> {
-            screen = new ElementsScreen();
+            screen = new ElementsScreen(Fx.turkish());
             screen.showField(field);
             layout();
             check.run();
@@ -250,7 +250,7 @@ class ElementsScreenTest {
     @Test
     void columnsCanBeNeitherSortedNorMoved() throws Exception {
         Fx.call(() -> {
-            screen = new ElementsScreen();
+            screen = new ElementsScreen(Fx.turkish());
             screen.showField(new GaloisField(new Polynomial(0x11B)));
             for (TableView<?> table : List.of(elements(), powers())) {
                 assertTrue(table.getColumns().stream().noneMatch(column -> column.isSortable() || column.isReorderable()));

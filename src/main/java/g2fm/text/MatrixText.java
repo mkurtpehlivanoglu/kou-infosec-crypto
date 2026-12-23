@@ -8,10 +8,6 @@ import java.util.List;
 /** Matris ekranının yazıları. Satır ve sütun kodda 0 tabanlıdır; ekranda 1'den başlar. */
 public final class MatrixText {
 
-    /** Ekranın başındaki yönerge. */
-    public static final String HINT = "Satırları alt alta yaz ya da ; ile ayır; elemanların arasına boşluk ya da virgül koy. "
-            + "Toplama XOR, çarpma mod f yapılır.";
-
     private MatrixText() {
     }
 
@@ -37,13 +33,13 @@ public final class MatrixText {
     }
 
     /** {@code C₂₁ = 2. satır · 1. sütun} */
-    public static String cellTitle(int row, int column) {
-        return cell(row, column) + " = " + (row + 1) + ". satır · " + (column + 1) + ". sütun";
+    public static String cellTitle(int row, int column, Language language) {
+        return Explanation.CELL_TITLE.in(language, cell(row, column), row + 1, column + 1);
     }
 
     /** Ekran okuyucunun söylediği: {@code 2. satır, 1. sütun: 0x4}. */
-    public static String spokenCell(int row, int column, String value) {
-        return (row + 1) + ". satır, " + (column + 1) + ". sütun: " + value;
+    public static String spokenCell(int row, int column, String value, Language language) {
+        return Explanation.SPOKEN_CELL.in(language, row + 1, column + 1, value);
     }
 
     /** Hücrenin k. teriminin adı: {@code A₂₃·B₃₁}. */

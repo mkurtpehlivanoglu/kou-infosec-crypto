@@ -1,7 +1,10 @@
 package g2fm.ui;
 
-import g2fm.text.StatusText;
+import g2fm.text.Caption;
+import g2fm.text.Explanation;
+import g2fm.text.Language;
 import java.util.function.Predicate;
+import javafx.beans.value.ObservableValue;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Hyperlink;
@@ -29,10 +32,24 @@ final class Widgets {
         return label;
     }
 
+    /** {@link #paragraph(String, String...)} gibi; metin seçili dile bağlıdır. */
+    static Label paragraph(ObservableValue<String> text, String... styles) {
+        Label label = paragraph("", styles);
+        label.textProperty().bind(text);
+        return label;
+    }
+
     /** Kısa metin: tek satırda kalır, genişliği hiç kısılmaz. */
     static Label fixed(String text, String... styles) {
         Label label = styled(new Label(text), styles);
         label.setMinWidth(Region.USE_PREF_SIZE);
+        return label;
+    }
+
+    /** {@link #fixed(String, String...)} gibi; metin seçili dile bağlıdır. */
+    static Label fixed(ObservableValue<String> text, String... styles) {
+        Label label = fixed("", styles);
+        label.textProperty().bind(text);
         return label;
     }
 
@@ -49,6 +66,11 @@ final class Widgets {
         return new VBox(4, fixed(title, "section-title"), paragraph(hint, "muted"));
     }
 
+    /** {@link #section(String, String)} gibi; ikisi de seçili dile bağlıdır. */
+    static VBox section(ObservableValue<String> title, ObservableValue<String> hint) {
+        return new VBox(4, fixed(title, "section-title"), paragraph(hint, "muted"));
+    }
+
     /**
      * Sığmayan içeriği kaydıran alan. Odak alır ki içinde düğme olmasa da klavyeyle kaydırılabilsin.
      *
@@ -62,11 +84,18 @@ final class Widgets {
         return scroll;
     }
 
-    /** Girdi geçersizken sonucun yerinde durur. */
-    static Node emptyResult() {
+    /** {@link #scroll(String, Node)} gibi; ekran okuyucunun söylediği ad seçili dile bağlıdır. */
+    static ScrollPane scroll(ObservableValue<String> name, Node content) {
+        ScrollPane scroll = scroll("", content);
+        scroll.accessibleTextProperty().bind(name);
+        return scroll;
+    }
+
+    /** Girdi geçersizken sonucun yerinde durur. Sonuçla birlikte yeniden kurulur, bu yüzden dile bağlanmaz. */
+    static Node emptyResult(Language language) {
         return new VBox(6,
-                fixed(StatusText.EMPTY_RESULT, "empty-title"),
-                paragraph(StatusText.EMPTY_RESULT_HINT, "muted"));
+                fixed(Explanation.EMPTY_RESULT.in(language), "empty-title"),
+                paragraph(Explanation.EMPTY_RESULT_HINT.in(language), "muted"));
     }
 
     /** Temanın adresi. */
@@ -88,6 +117,13 @@ final class Widgets {
         return button;
     }
 
+    /** {@link #button(String, Runnable)} gibi; yazısı seçili dile bağlıdır. */
+    static Button button(ObservableValue<String> text, Runnable action) {
+        Button button = button("", action);
+        button.textProperty().bind(text);
+        return button;
+    }
+
     static Hyperlink link(String text, Runnable action) {
         Hyperlink link = new Hyperlink(text);
         link.getStyleClass().add("text-link");
@@ -96,14 +132,22 @@ final class Widgets {
         return link;
     }
 
+    /** {@link #link(String, Runnable)} gibi; yazısı seçili dile bağlıdır. */
+    static Hyperlink link(ObservableValue<String> text, Runnable action) {
+        Hyperlink link = link("", action);
+        link.textProperty().bind(text);
+        return link;
+    }
+
     /**
-     * Her sonuçla yeniden kurulur; böylece "Kopyalandı" yazısı yalnızca kopyalanan sonucun yanında kalır.
+     * Her sonuçla yeniden kurulur; böylece "Kopyalandı" yazısı yalnızca kopyalanan sonucun yanında kalır. Dil değişince de sonuç
+     * yeniden kurulur; bu yüzden yazısı dile bağlanmaz.
      *
      * @param copy metni panoya yazar; yazamazsa false döner
      */
-    static Hyperlink copyLink(String text, Predicate<String> copy) {
-        Hyperlink link = link("Kopyala", () -> { });
-        link.setOnAction(event -> link.setText(copy.test(text) ? "Kopyalandı" : "Kopyalanamadı"));
+    static Hyperlink copyLink(String text, Predicate<String> copy, Language language) {
+        Hyperlink link = link(Caption.COPY.in(language), () -> { });
+        link.setOnAction(event -> link.setText((copy.test(text) ? Caption.COPIED : Caption.COPY_FAILED).in(language)));
         return link;
     }
 

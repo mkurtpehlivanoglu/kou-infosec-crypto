@@ -123,7 +123,7 @@ class RabinTextTest {
     void marksAgreeWithReport() {
         for (long bits = 0x2; bits < 0x200; bits++) {
             RabinReport report = RabinReport.of(new Polynomial(bits));
-            List<Section> sections = RabinText.explain(report);
+            List<Section> sections = RabinText.explain(report, Language.TURKISH);
             String verdict = report.irreducible() ? "f indirgenemez." : "f indirgenebilir.";
 
             assertEquals(true, conclusion(sections).endsWith(verdict), Long.toHexString(bits));
@@ -148,7 +148,7 @@ class RabinTextTest {
             RabinReport report = RabinReport.of(new Polynomial(bits));
             List<Polynomial> all = divisors(report.f());
             List<Polynomial> irreducible = all.stream().filter(a -> divisors(a).size() == 1).toList();
-            List<Section> sections = RabinText.explain(report);
+            List<Section> sections = RabinText.explain(report, Language.TURKISH);
             List<String> notes = sections.get(1).lines().stream().filter(line -> line.kind() == Kind.NOTE).map(Line::text).toList();
             for (int i = 0; i < notes.size(); i++) {
                 RabinReport.GcdCheck check = report.gcdChecks().get(i);
@@ -176,7 +176,7 @@ class RabinTextTest {
         RabinReport reducible = RabinReport.of(new Polynomial(0x31));
 
         assertEquals("f(x) = x⁴ + x + 1", RabinText.heading(irreducible));
-        assertEquals(List.of("indirgenemez", "indirgenebilir"), List.of(RabinText.tag(irreducible), RabinText.tag(reducible)));
+        assertEquals(List.of("indirgenemez", "indirgenebilir"), List.of(RabinText.tag(irreducible, Language.TURKISH), RabinText.tag(reducible, Language.TURKISH)));
     }
 
     @Test
@@ -202,7 +202,7 @@ class RabinTextTest {
     }
 
     private static List<Section> explain(long f) {
-        return RabinText.explain(RabinReport.of(new Polynomial(f)));
+        return RabinText.explain(RabinReport.of(new Polynomial(f)), Language.TURKISH);
     }
 
     private static String conclusion(List<Section> sections) {
@@ -216,6 +216,6 @@ class RabinTextTest {
     }
 
     private static String factors(long f) {
-        return RabinText.factors(Factorization.of(new Polynomial(f)));
+        return RabinText.factors(Factorization.of(new Polynomial(f)), Language.TURKISH);
     }
 }

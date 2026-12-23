@@ -220,7 +220,7 @@ class ReadabilityTest {
             int tab = i;
             Fx.call(() -> {
                 MainView view = App.createView(new GaloisField(new Polynomial(modulus)));
-                Fx.all(view.getTop(), ToggleButton.class).get(tab).fire();
+                Fx.tabs(view).get(tab).fire();
                 Fx.layout(view, 1240, 820);
                 check.accept(view);
                 return null;

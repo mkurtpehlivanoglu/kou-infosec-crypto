@@ -18,60 +18,60 @@ public final class PolynomialParser implements Parser<Polynomial> {
     /** İletide alıntılanan metnin sınırı; daha uzunu üst şeridi büyütüp ekranları pencereden taşırırdı. */
     static final int MAX_QUOTED = 40;
 
-    private static final String EXAMPLES = "Polinom (x^3+x+1), onaltılık (0xB), ikilik (0b1011) ya da onluk (11) yaz.";
     private static final Pattern MINUS = Pattern.compile("[\\p{Pd}−]");
     private static final Pattern NEGATIVE_EXPONENT = Pattern.compile("\\^ ?[\\p{Pd}−]");
     private static final Pattern SURROUNDINGS = Pattern.compile("[=(){}\\[\\]]");
     private static final Pattern PREFIXED_TERM = Pattern.compile("(^|\\+)0[xXbB]");
     private static final Pattern TERM = Pattern.compile("[01]|[xX](\\^[0-9]+|[" + Digits.SUPERSCRIPTS + "]+)?");
 
+    private final Language language;
+
+    /** @param language iletilerin dili */
+    public PolynomialParser(Language language) {
+        this.language = language;
+    }
+
     @Override
     public Parsed<Polynomial> parse(String text) throws InputException {
         String input = Blanks.normalize(text);
         if (input.isEmpty()) {
-            throw new InputException("Girdi boş. " + EXAMPLES);
+            throw error(InputMessage.EMPTY, InputMessage.EXAMPLES.in(language));
         }
-        requireMaxLength(input);
+        requireMaxLength(input, language);
         if (SURROUNDINGS.matcher(input).find()) {
-            throw new InputException(quote(input) + " okunamadı: eşittir işareti ve parantez yazılmaz. Yalnızca değeri yaz, "
-                    + "örneğin x^3+x+1 ya da 0xB.");
+            throw error(InputMessage.SURROUNDINGS, quote(input));
         }
         if (NEGATIVE_EXPONENT.matcher(input).find()) {
-            throw new InputException(quote(input) + " okunamadı: üs negatif olamaz. Üs 0 ile " + Polynomial.MAX_DEGREE
-                    + " arasında olmalı.");
+            throw error(InputMessage.NEGATIVE_EXPONENT, quote(input), Polynomial.MAX_DEGREE);
         }
         if (MINUS.matcher(input).find()) {
-            throw new InputException(quote(input)
-                    + " içinde eksi işareti var. Elemanlar negatif olmaz; GF(2) üzerinde çıkarma yerine + yazılır.");
+            throw error(InputMessage.MINUS, quote(input));
         }
         String compact = input.replaceAll(" *\\+ *", "+");
         // Kalan boşluk silinmez: "1 2" sessizce 12 okunurdu.
         if (compact.contains(" ")) {
-            throw new InputException(
-                    quote(input) + " içinde boşluk var. Boşluk yalnızca + işaretinin çevresinde olabilir.");
+            throw error(InputMessage.SPACE, quote(input));
         }
         return read(input, compact);
     }
 
     /** Tam sayı kutusu da bunu kullanır; sınır ve ileti tek yerde kalır. */
-    static void requireMaxLength(String input) throws InputException {
+    static void requireMaxLength(String input, Language language) throws InputException {
         if (input.length() > MAX_LENGTH) {
-            throw new InputException(
-                    "Girdi çok uzun: " + input.length() + " karakter var, en çok " + MAX_LENGTH + " olabilir.");
+            throw new InputException(InputMessage.TOO_LONG.in(language, input.length(), MAX_LENGTH));
         }
     }
 
     /** Yazım biçimini seçer. {@code input} yalnızca iletide alıntılanır. */
-    private static Parsed<Polynomial> read(String input, String compact) throws InputException {
+    private Parsed<Polynomial> read(String input, String compact) throws InputException {
         if (compact.contains("+") && PREFIXED_TERM.matcher(compact).find()) {
-            throw new InputException(quote(input) + " okunamadı: 0x ve 0b ile yazılan sayı + ile toplanmaz. "
-                    + "Ya bir polinom (x^3+x+1) ya da tek bir sayı (0xB) yaz.");
+            throw error(InputMessage.PREFIXED_SUM, quote(input));
         }
         if (compact.matches("0[xX].*")) {
-            return withoutNote(readPrefixed(input, compact, 16, "[0-9A-Fa-f]+", "0-9 ve A-F"));
+            return withoutNote(readPrefixed(input, compact, 16, "[0-9A-Fa-f]+", InputMessage.HEX_DIGITS));
         }
         if (compact.matches("0[bB].*")) {
-            return withoutNote(readPrefixed(input, compact, 2, "[01]+", "0 ve 1"));
+            return withoutNote(readPrefixed(input, compact, 2, "[01]+", InputMessage.BINARY_DIGITS));
         }
         if (compact.matches("[0-9]+")) {
             return new Parsed<>(toPolynomial(input, new BigInteger(compact)), noteForDecimal(compact));
@@ -79,69 +79,63 @@ public final class PolynomialParser implements Parser<Polynomial> {
         if (compact.matches(".*[xX+].*")) {
             return withoutNote(readTerms(input, List.of(compact.split("\\+", -1))));
         }
-        throw new InputException(quote(input) + " okunamadı. " + hint(compact));
+        throw error(InputMessage.UNREADABLE, quote(input), hint(compact));
     }
 
     /**
      * Ön eki unutulan onaltılık sayı en sık yapılan yanlıştır; genel örnekler yerine doğrusu söylenir. Ön eksiz onaltılık kabul
      * edilmez: {@code 10} hem onluk hem onaltılık okunabilirdi. 63 bite sığmayan sayı önerilmez, önerilen metin de reddedilirdi.
      */
-    private static String hint(String compact) {
+    private String hint(String compact) {
         if (compact.matches("[0-9A-Fa-f]+")) {
             BigInteger value = new BigInteger(compact, 16);
             if (value.bitLength() - 1 <= Polynomial.MAX_DEGREE) {
-                return "Onaltılık için " + Notation.HEX.format(new Polynomial(value.longValueExact()), 0) + " yaz.";
+                return InputMessage.BARE_HEX.in(language, Notation.HEX.format(new Polynomial(value.longValueExact()), 0));
             }
         }
-        return EXAMPLES;
+        return InputMessage.EXAMPLES.in(language);
     }
 
-    private static Polynomial readPrefixed(String input, String compact, int radix, String digits, String allowed)
+    private Polynomial readPrefixed(String input, String compact, int radix, String digits, InputMessage allowed)
             throws InputException {
         String value = compact.substring(2);
         if (!value.matches(digits)) {
-            throw new InputException(quote(input) + " okunamadı: " + compact.substring(0, 2)
-                    + " ön ekinden sonra en az bir basamak olmalı; yalnızca " + allowed + " kullanılır.");
+            throw error(InputMessage.PREFIX_DIGITS, quote(input), compact.substring(0, 2), allowed.in(language));
         }
         return toPolynomial(input, new BigInteger(value, radix));
     }
 
-    private static Polynomial toPolynomial(String input, BigInteger value) throws InputException {
+    private Polynomial toPolynomial(String input, BigInteger value) throws InputException {
         int degree = value.bitLength() - 1;
         if (degree > Polynomial.MAX_DEGREE) {
-            throw new InputException(quote(input) + " çok büyük: derecesi " + degree + ", en çok "
-                    + Polynomial.MAX_DEGREE + " olabilir.");
+            throw error(InputMessage.VALUE_TOO_LARGE, quote(input), degree, Polynomial.MAX_DEGREE);
         }
         return new Polynomial(value.longValueExact());
     }
 
     /** Ön eksiz 0 ve 1 dizisi onluktur, ama yazan ikilik düşünmüş olabilir. */
-    private static Optional<String> noteForDecimal(String digits) {
+    private Optional<String> noteForDecimal(String digits) {
         return digits.matches("[01]{2,}")
-                ? Optional.of(quote(digits) + " onluk sayı olarak okundu. İkilik için 0b" + shorten(digits) + " yaz.")
+                ? Optional.of(InputMessage.DECIMAL_NOTE.in(language, quote(digits), shorten(digits)))
                 : Optional.empty();
     }
 
     /** Önce bütün terimlerin yazımı, sonra üsleri, en son tekrarları denetlenir; iletinin hangi hatayı söyleyeceği böyle sabit kalır. */
-    private static Polynomial readTerms(String input, List<String> terms) throws InputException {
+    private Polynomial readTerms(String input, List<String> terms) throws InputException {
         if (terms.contains("")) {
-            throw new InputException(
-                    quote(input) + " içinde eksik terim var. Her + işaretinin iki yanında bir terim olmalı.");
+            throw error(InputMessage.MISSING_TERM, quote(input));
         }
         for (String term : terms) {
             if (term.matches("[0-9]+") && !TERM.matcher(term).matches()) {
-                throw new InputException(quote(term) + " bir polinomun terimi olamaz: katsayılar yalnızca 0 ya da 1 olur. "
-                        + "Onluk sayı + ile toplanmaz, tek başına yazılır.");
+                throw error(InputMessage.DECIMAL_TERM, quote(term));
             }
             if (!TERM.matcher(term).matches()) {
-                throw new InputException(
-                        quote(term) + " geçersiz terim. Terimler 0, 1, x ya da x^k biçiminde olmalı.");
+                throw error(InputMessage.INVALID_TERM, quote(term));
             }
         }
         for (String term : terms) {
             if (exponentOf(term).compareTo(BigInteger.valueOf(Polynomial.MAX_DEGREE)) > 0) {
-                throw new InputException(
-                        quote(term) + " üssü çok büyük. Üs en çok " + Polynomial.MAX_DEGREE + " olabilir.");
+                throw error(InputMessage.EXPONENT_TOO_LARGE, quote(term), Polynomial.MAX_DEGREE);
             }
         }
         Polynomial sum = Polynomial.ZERO;
@@ -151,8 +145,7 @@ public final class PolynomialParser implements Parser<Polynomial> {
             }
             int exponent = exponentOf(term).intValueExact();
             if (sum.hasTerm(exponent)) {
-                throw new InputException(quote(term) + " terimi ikinci kez geçiyor. GF(2) üzerinde iki eş terim "
-                        + "birbirini götürür; ikisini de sil ya da yanlış yazılan üssü düzelt.");
+                throw error(InputMessage.REPEATED_TERM, quote(term));
             }
             sum = sum.plus(Polynomial.monomial(exponent));
         }
@@ -166,6 +159,10 @@ public final class PolynomialParser implements Parser<Polynomial> {
             case "x", "X" -> BigInteger.ONE;
             default -> new BigInteger(Digits.fromSuperscript(term.substring(1).replace("^", "")));
         };
+    }
+
+    private InputException error(InputMessage message, Object... values) {
+        return new InputException(message.in(language, values));
     }
 
     private static Parsed<Polynomial> withoutNote(Polynomial value) {

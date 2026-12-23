@@ -166,7 +166,7 @@ class FieldBarTest {
 
     private void onBar(Runnable check) throws Exception {
         Fx.call(() -> {
-            bar = new FieldBar(INITIAL, accepted::add, explained::add);
+            bar = new FieldBar(INITIAL, accepted::add, explained::add, Fx.turkish());
             check.run();
             return null;
         });

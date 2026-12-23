@@ -14,7 +14,7 @@ class FieldFactoryTest {
     @ParameterizedTest
     @CsvSource({"4, 0x13", "1, 0x2", "1, 0x3", "3, 0xB", "62, 0x4000000020000001"})
     void degreeOfIrreduciblePolynomialBecomesM(int m, long modulus) throws InputException {
-        GaloisField field = FieldFactory.create(new Polynomial(modulus));
+        GaloisField field = FieldFactory.create(new Polynomial(modulus), Language.TURKISH);
 
         assertEquals(new Polynomial(modulus), field.modulus());
         assertEquals(m, field.m());
@@ -25,7 +25,7 @@ class FieldFactoryTest {
     void reduciblePolynomialIsReportedWithItself() {
         Polynomial f = new Polynomial(0x11);
 
-        ReducibleException e = assertThrows(ReducibleException.class, () -> FieldFactory.create(f));
+        ReducibleException e = assertThrows(ReducibleException.class, () -> FieldFactory.create(f, Language.TURKISH));
 
         assertEquals("x⁴ + 1 indirgenebilir; cisim kurmaz.", e.getMessage());
         assertEquals(f, e.polynomial());
@@ -39,6 +39,6 @@ class FieldFactoryTest {
     }
 
     private static String messageFor(long bits) {
-        return assertThrows(ReducibleException.class, () -> FieldFactory.create(new Polynomial(bits))).getMessage();
+        return assertThrows(ReducibleException.class, () -> FieldFactory.create(new Polynomial(bits), Language.TURKISH)).getMessage();
     }
 }

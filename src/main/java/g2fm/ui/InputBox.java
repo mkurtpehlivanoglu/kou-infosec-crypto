@@ -1,10 +1,12 @@
 package g2fm.ui;
 
 import g2fm.text.InputException;
+import g2fm.text.Language;
 import g2fm.text.Parsed;
 import g2fm.text.Parser;
 import java.util.Optional;
 import java.util.function.Function;
+import javafx.beans.value.ObservableValue;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.layout.HBox;
@@ -14,7 +16,8 @@ import javafx.scene.layout.VBox;
 /**
  * Etiketli girdi kutusu. Metni her tuşta okur; altında ya okunan değerin açıklaması (varsa notla) ya da hata durur.
  *
- * <p>Hangi ayrıştırıcıyla çalıştığını bilmez. Cisim değişince ekran yeni bir ayrıştırıcı verir.
+ * <p>Hangi ayrıştırıcıyla çalıştığını bilmez. Cisim ya da dil değişince ekran yeni bir ayrıştırıcı verir; iletinin dilini
+ * ayrıştırıcı belirler.
  */
 final class InputBox<T> extends VBox {
 
@@ -33,14 +36,17 @@ final class InputBox<T> extends VBox {
     /**
      * İlk okuma {@link #setParser} çağrılınca yapılır.
      *
+     * @param label    kutunun adı; seçili dile bağlıdır
      * @param input    tek ya da çok satırlı metin kutusu
      * @param describe okunan değeri kutunun altına yazar
+     * @param language sağ tık menüsünün dili
      */
-    InputBox(String label, TextInputControl input, Function<T, String> describe) {
+    InputBox(ObservableValue<String> label, TextInputControl input, Function<T, String> describe,
+            ObservableValue<Language> language) {
         super(6);
         this.input = input;
         this.describe = describe;
-        TextInputs.prepare(input);
+        TextInputs.prepare(input, language);
         Label caption = Widgets.fixed(label, "input-label");
         caption.setLabelFor(input);
         getChildren().addAll(caption, input, description, note, error);

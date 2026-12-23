@@ -41,13 +41,13 @@ class ExamplesTest {
     @ValueSource(longs = {0x2, 0x3, 0x7, 0xB, 0x13, 0x25, 0x11B, 0x4000000020000001L})
     void everyFieldCanReadThem(long modulus) throws InputException {
         GaloisField field = field(modulus);
-        ElementParser elements = new ElementParser(field);
+        ElementParser elements = new ElementParser(field, Language.TURKISH);
 
         assertEquals(Optional.empty(), elements.parse(Examples.a(field)).note());
         assertEquals(Optional.empty(), elements.parse(Examples.b(field)).note());
-        Matrix a = new MatrixParser("A", field).parse(Examples.matrixA(field)).value();
-        Parsed<Matrix> b = new MatrixParser("B", field).parse(Examples.matrixB(field));
+        Matrix a = new MatrixParser("A", field, Language.TURKISH).parse(Examples.matrixA(field)).value();
+        Parsed<Matrix> b = new MatrixParser("B", field, Language.TURKISH).parse(Examples.matrixB(field));
         assertEquals(Optional.empty(), b.note());
-        MatrixParser.requireMultipliable(a, b.value());
+        MatrixParser.requireMultipliable(a, b.value(), Language.TURKISH);
     }
 }

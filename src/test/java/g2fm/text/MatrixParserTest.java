@@ -23,7 +23,7 @@ class MatrixParserTest {
 
     private static final int LIMIT = MatrixParser.MAX_SIZE;
 
-    private final MatrixParser parser = new MatrixParser("A", new GaloisField(new Polynomial(0x13)));
+    private final MatrixParser parser = new MatrixParser("A", new GaloisField(new Polynomial(0x13)), Language.TURKISH);
 
     @ParameterizedTest
     @ValueSource(strings = {"1 2\n3 4", "1 2;3 4", "1 2;\n3 4;", "1,2\n3,4", "1, 2\n3, 4", "1 2\n\n3 4\n", "1\t2\n3\t4",
@@ -163,15 +163,15 @@ class MatrixParserTest {
         Matrix twoByTwo = parser.parse("1 2\n3 4").value();
 
         assertEquals("Boyutlar uyumsuz: A 2 × 3, B 2 × 2. A matrisinin sütun sayısı (3), B matrisinin satır sayısına (2) eşit olmalı.",
-                assertThrows(InputException.class, () -> MatrixParser.requireMultipliable(twoByThree, twoByTwo)).getMessage());
-        MatrixParser.requireMultipliable(twoByTwo, twoByThree);
+                assertThrows(InputException.class, () -> MatrixParser.requireMultipliable(twoByThree, twoByTwo, Language.TURKISH)).getMessage());
+        MatrixParser.requireMultipliable(twoByTwo, twoByThree, Language.TURKISH);
     }
 
     /** Ad iletiden gelir; iki kutu aynı sınıfı kullanır. */
     @Test
     void nameComesFromBox() {
         assertEquals("B matrisi boş. En az bir satır yaz.",
-                assertThrows(InputException.class, () -> new MatrixParser("B", new GaloisField(new Polynomial(0x13))).parse(""))
+                assertThrows(InputException.class, () -> new MatrixParser("B", new GaloisField(new Polynomial(0x13)), Language.TURKISH).parse(""))
                         .getMessage());
     }
 

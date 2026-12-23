@@ -1,9 +1,11 @@
 package g2fm.ui;
 
 import g2fm.text.ElementsText;
+import g2fm.text.Language;
 import g2fm.text.Parser;
 import java.util.List;
 import java.util.stream.LongStream;
+import javafx.beans.value.ObservableValue;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
@@ -25,19 +27,26 @@ final class RangeTable extends VBox {
     private final TableView<Long> table = new TableView<>();
     private final TextField target = new TextField("0");
     private final InputBox<Long> gotoBox;
+    private final ObservableValue<Language> language;
     private long total;
 
-    /** @param gotoLabel kutunun etiketi, örneğin "Elemana git" */
-    RangeTable(String title, String gotoLabel, int rowHeight) {
+    /**
+     * @param title     tablonun başlığı; seçili dile bağlıdır
+     * @param gotoLabel kutunun etiketi, örneğin "Elemana git"
+     * @param language  notun ve kutunun dili
+     */
+    RangeTable(ObservableValue<String> title, ObservableValue<String> gotoLabel, int rowHeight,
+            ObservableValue<Language> language) {
         super(10);
+        this.language = language;
         table.getStyleClass().add("element-table");
         table.setFixedCellSize(rowHeight);
-        table.setAccessibleText(title);
+        table.accessibleTextProperty().bind(title);
         ScrollCue scrolled = new ScrollCue(table);
         setVgrow(scrolled, Priority.ALWAYS);
 
         target.getStyleClass().add("operand-input");
-        gotoBox = new InputBox<>(gotoLabel, target, index -> "");
+        gotoBox = new InputBox<>(gotoLabel, target, index -> "", language);
         gotoBox.onChange(() -> gotoBox.value().ifPresent(this::goTo));
         // Tablo elle kaydırıldıysa sayı değişmeden de Enter ile geri dönülür.
         target.setOnAction(event -> gotoBox.value().ifPresent(this::goTo));
@@ -52,15 +61,27 @@ final class RangeTable extends VBox {
      */
     void show(String noteText, long total, List<TableColumn<Long, Long>> columns, Parser<Long> gotoParser) {
         this.total = total;
-        note.setText(total > RowWindow.MAX_ROWS ? noteText + " " + ElementsText.window(RowWindow.MAX_ROWS) : noteText);
-        table.getColumns().setAll(columns);
         boolean longRange = total > SCROLL_ONLY_ROWS;
         gotoBox.setVisible(longRange);
         gotoBox.setManaged(longRange);
-        gotoBox.setParser(gotoParser);
+        retranslate(noteText, columns, gotoParser);
         target.setText("0");
         goTo(0);
         table.getSelectionModel().clearSelection();
+    }
+
+    /**
+     * Yazıları yeni dilde gösterir. Aralık aynı kaldığı için tablo baştan kurulmaz: görünen satırlar, seçim ve "git" kutusundaki
+     * metin yerinde kalır; kutunun iletisi yeni dilde yeniden okunur.
+     *
+     * @param columns aynı sütunlar, başlıkları ve hücre yazıları yeni dilde
+     */
+    void retranslate(String noteText, List<TableColumn<Long, Long>> columns, Parser<Long> gotoParser) {
+        note.setText(total > RowWindow.MAX_ROWS
+                ? noteText + " " + ElementsText.window(RowWindow.MAX_ROWS, language.getValue())
+                : noteText);
+        table.getColumns().setAll(columns);
+        gotoBox.setParser(gotoParser);
     }
 
     /** Okumayı kolaylaştırmak için her {@code rows} satırdan sonra kalın çizgi çeker. Tablo gösterilmeden önce çağrılır. */

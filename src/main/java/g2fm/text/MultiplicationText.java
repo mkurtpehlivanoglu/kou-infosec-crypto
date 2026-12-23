@@ -6,10 +6,6 @@ import g2fm.math.Polynomial;
 /** Çarpım ekranının eşitliği ve açıklaması. */
 public final class MultiplicationText {
 
-    /** Ekranın başındaki yönerge. */
-    public static final String HINT =
-            "Elemanı polinom (x^3+x+1), onaltılık yani hex (0xB), ikilik (0b1011) ya da onluk (11) olarak yaz.";
-
     private MultiplicationText() {
     }
 
@@ -26,11 +22,15 @@ public final class MultiplicationText {
     }
 
     /** Kaydır-ve-topla tablosunun okunuşu. Tabloda m satır vardır; m = 1 iken x ile çarpılan satır yoktur. */
-    public static String explanation(GaloisField field) {
+    public static String explanation(GaloisField field, Language language) {
         if (field.m() == 1) {
-            return "Tablo tek satırdır: b'nin biti 1 ise a eklenir, 0 ise atlanır. İndirgeme gerekmez.";
+            return Explanation.SHIFT_AND_ADD_SINGLE_ROW.in(language);
         }
-        return "İlk satır a, sonraki her satır öncekinin x katıdır; derece " + field.m() + " olunca " + FieldText.rule(field)
-                + " kuralıyla indirgenir. b'nin biti 1 olan satırlar XOR ile toplanır.";
+        return Explanation.SHIFT_AND_ADD.in(language, field.m(), FieldText.rule(field));
+    }
+
+    /** Büyük bit karesinin ipucu balonu: {@code x³ katsayısı: 1}. */
+    public static String coefficient(int exponent, boolean bit, Language language) {
+        return Explanation.COEFFICIENT.in(language, "x" + Digits.superscript(exponent), bit ? "1" : "0");
     }
 }

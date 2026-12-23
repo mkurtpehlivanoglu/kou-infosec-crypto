@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import g2fm.math.Polynomial;
+import g2fm.text.Language;
 import java.util.List;
 import java.util.stream.IntStream;
 import javafx.scene.AccessibleRole;
@@ -27,7 +28,7 @@ class BitsTest {
     /** Tabloda her karenin balonu olsaydı kaydırma yarı yarıya yavaşlardı; balon yalnızca büyük karelerdedir. */
     @Test
     void onlyLargeCellsExplainTheirCoefficient() throws Exception {
-        List<Label> large = Fx.all(Fx.call(() -> Bits.of(VALUE, 8, true)), Label.class);
+        List<Label> large = Fx.all(Fx.call(() -> Bits.large(VALUE, 8, Language.TURKISH)), Label.class);
 
         assertEquals("x⁷ katsayısı: 0", large.getFirst().getTooltip().getText());
         assertEquals("x¹ katsayısı: 1", large.get(6).getTooltip().getText());
@@ -47,14 +48,14 @@ class BitsTest {
     /** Ekran okuyucu 16 ayrı "0" ve "1" yerine tek bir ikilik sayı okur. */
     @Test
     void bitsAreSpokenAsOneNumber() throws Exception {
-        Node bits = Fx.call(() -> Bits.of(VALUE, 8, false));
+        Node bits = Fx.call(() -> Bits.of(VALUE, 8));
 
         assertEquals(AccessibleRole.TEXT, bits.getAccessibleRole());
         assertEquals("0001 0011", bits.getAccessibleText());
     }
 
     private static List<Label> cells(int m) throws Exception {
-        Node bits = Fx.call(() -> Bits.of(VALUE, m, false));
+        Node bits = Fx.call(() -> Bits.of(VALUE, m));
         return Fx.all(bits, Label.class);
     }
 }

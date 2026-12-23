@@ -2,13 +2,19 @@ package g2fm.ui;
 
 import g2fm.math.GaloisField;
 import g2fm.math.Polynomial;
-import g2fm.text.StatusText;
+import g2fm.text.Caption;
+import g2fm.text.Explanation;
+import g2fm.text.Language;
 import java.util.List;
 import java.util.Map;
 import javafx.application.Application;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.value.ObservableValue;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.image.Image;
@@ -21,6 +27,8 @@ import javafx.stage.Stage;
 public final class App extends Application {
 
     static final GaloisField OPENING_FIELD = new GaloisField(new Polynomial(0x13));
+    /** Seçim saklanmaz (dosyaya kaydetme kapsam dışı); uygulama her açılışta Türkçe başlar. */
+    static final Language OPENING_LANGUAGE = Language.TURKISH;
     private static final double OPENING_WIDTH = 1240;
     private static final double OPENING_HEIGHT = 820;
     private static final double MIN_WIDTH = 980;
@@ -28,22 +36,27 @@ public final class App extends Application {
 
     @Override
     public void start(Stage stage) {
-        Scene scene = new Scene(createView(OPENING_FIELD), OPENING_WIDTH, OPENING_HEIGHT);
+        MainView view = createView(OPENING_FIELD);
+        Scene scene = new Scene(view, OPENING_WIDTH, OPENING_HEIGHT);
         scene.getStylesheets().add(Widgets.stylesheet());
-        stage.setTitle("GF(2^m) Sonlu Cisim");
+        stage.titleProperty().bind(Texts.of(view.language(), Caption.WINDOW_TITLE));
         // Büyük simge küçültülünce bulanır; başlık çubuğu ve görev çubuğu için küçüğü ayrıca verilir.
         stage.getIcons().addAll(new Image(resource("icon-32.png")), new Image(resource("icon-256.png")));
         stage.setScene(scene);
         stage.show();
         fitToScreen(stage, Screen.getPrimary().getVisualBounds());
-        showUnexpectedErrors(stage);
+        showUnexpectedErrors(stage, view.language());
     }
 
-    /** Bütün ekranlar burada kurulur ve pencereye bağlanır; başka hiçbir sınıf somut bir ekran tanımaz. */
+    /**
+     * Bütün ekranlar burada kurulur ve pencereye bağlanır; başka hiçbir sınıf somut bir ekran tanımaz. Seçili dil de burada tek bir
+     * değer olarak kurulur: ekranlar onu izler, dil düğmeleri onu değiştirir.
+     */
     static MainView createView(GaloisField initial) {
-        RabinScreen rabin = new RabinScreen();
-        MainView view = new MainView(List.of(new ElementsScreen(), new MultiplyScreen(App::copy), new MatrixScreen(App::copy),
-                rabin), initial);
+        ObjectProperty<Language> language = new SimpleObjectProperty<>(OPENING_LANGUAGE);
+        RabinScreen rabin = new RabinScreen(language);
+        MainView view = new MainView(List.of(new ElementsScreen(language), new MultiplyScreen(App::copy, language),
+                new MatrixScreen(App::copy, language), rabin), initial, language);
         view.onExplain(rejected -> {
             rabin.test(rejected);
             view.open(rabin);
@@ -83,12 +96,15 @@ public final class App extends Application {
      * Yakalanmayan hata bir program hatasıdır. JavaFX onu yalnızca konsola yazar; kullanıcı hiçbir şey olmadığını sanırdı.
      * Tek pencere kullanılır: hata her çizimde yinelenirse ekran pencerelerle dolmaz.
      */
-    private static void showUnexpectedErrors(Stage stage) {
-        // Başlık ve düğme ayrıca verilir; JavaFX'in kendi yazıları İngilizcedir.
-        Alert alert = new Alert(Alert.AlertType.ERROR, "", new ButtonType("Tamam", ButtonBar.ButtonData.OK_DONE));
+    private static void showUnexpectedErrors(Stage stage, ObservableValue<Language> language) {
+        // Başlık ve düğme ayrıca verilir; JavaFX'in kendi yazıları yalnızca İngilizcedir ve dil değişince yenilenmez.
+        ButtonType ok = new ButtonType(Caption.OK.in(language.getValue()), ButtonBar.ButtonData.OK_DONE);
+        Alert alert = new Alert(Alert.AlertType.ERROR, "", ok);
         alert.initOwner(stage);
-        alert.setTitle("Hata");
-        alert.setHeaderText(StatusText.UNEXPECTED_ERROR);
+        alert.titleProperty().bind(Texts.of(language, Caption.ERROR_TITLE));
+        alert.headerTextProperty().bind(Texts.of(language, Explanation.UNEXPECTED_ERROR));
+        // ButtonType değişmez bir nesnedir; düğmenin yazısı düğmenin kendisinden değiştirilir.
+        ((Button) alert.getDialogPane().lookupButton(ok)).textProperty().bind(Texts.of(language, Caption.OK));
         Thread.currentThread().setUncaughtExceptionHandler((thread, error) -> {
             error.printStackTrace();
             alert.setContentText(error.toString());

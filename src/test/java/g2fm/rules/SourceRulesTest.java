@@ -36,10 +36,13 @@ class SourceRulesTest {
         assertEquals(List.of(), matches(filesUnder(MAIN), "\\bjavax?\\.(swing|awt)\\b"));
     }
 
-    /** Değişken bir değerin son sesi bilinmez, doğru ek seçilemez: "62'ye" ama "63'e". */
+    /**
+     * Değişken bir değerin son sesi bilinmez, doğru ek seçilemez: "62'ye" ama "63'e". Şablondaki yer tutucu numaralı da olabilir:
+     * {@code %1$s'ye}.
+     */
     @Test
     void noSuffixAfterVariable() {
-        assertEquals(List.of(), matches(filesUnder(MAIN), "\"['’]\\p{L}|%[sd]['’]\\p{L}"));
+        assertEquals(List.of(), matches(filesUnder(MAIN), "\"['’]\\p{L}|%(\\d+\\$)?[sd]['’]\\p{L}"));
     }
 
     /** "sonucu" ve "sonuca" doğru yazımdır (ç yumuşar); bu yüzden "sonuc" yalnızca u ya da a gelmiyorsa hatadır. */

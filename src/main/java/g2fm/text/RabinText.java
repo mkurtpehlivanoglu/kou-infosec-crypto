@@ -16,14 +16,6 @@ import java.util.stream.Collectors;
  */
 public final class RabinText {
 
-    /** Testin kendisi; ekranın başında durur. */
-    public static final String CRITERION = "n. dereceden f, GF(2) üzerinde ancak ve ancak şu iki koşul sağlanırsa indirgenemezdir: "
-            + "n'nin her p asal böleni için gcd(f, x^(2^(n/p)) − x) = 1 ve x^(2^n) ≡ x (mod f).";
-
-    /** Kare alma zincirinin okunuşu. */
-    public static final String CHAIN_HINT = "İlk satır x, sonraki her satır bir öncekinin karesi, mod f. Üs çok büyük olsa da "
-            + "yalnızca n kez kare alınır. Testte kullanılan satırlar kalın.";
-
     /** Satırın ekrandaki rolü. */
     public enum Kind {
         /** Bölüm içinde alt başlık; ardından gelen satırlar bir sonraki alt başlığa kadar ona aittir. */
@@ -52,13 +44,13 @@ public final class RabinText {
     }
 
     /** Bölümler sırayla: üç adım ve sonuç. Birinci derecede yalnızca sonuç vardır. */
-    public static List<Section> explain(RabinReport report) {
+    public static List<Section> explain(RabinReport report, Language language) {
         int n = report.f().degree();
         if (n == 1) {
-            return List.of(conclusion(
-                    "Birinci dereceden bir polinom, daha küçük dereceli iki polinomun çarpımı olamaz: f indirgenemez."));
+            return List.of(conclusion(RabinExplanation.DEGREE_ONE.in(language), language));
         }
-        return List.of(primes(report), gcdChecks(report), finalCheck(report), conclusion(verdict(report)));
+        return List.of(primes(report, language), gcdChecks(report, language), finalCheck(report, language),
+                conclusion(verdict(report, language), language));
     }
 
     /** {@code f(x) = x⁴ + x + 1} */
@@ -67,13 +59,13 @@ public final class RabinText {
     }
 
     /** Kararın tek sözcüğü. */
-    public static String tag(RabinReport report) {
-        return report.irreducible() ? "indirgenemez" : "indirgenebilir";
+    public static String tag(RabinReport report, Language language) {
+        return (report.irreducible() ? Caption.IRREDUCIBLE : Caption.REDUCIBLE).in(language);
     }
 
     /** {@code Çarpanları: x · (x + 1)⁴} */
-    public static String factors(List<Factor> factors) {
-        return "Çarpanları: " + factors.stream().map(RabinText::factor).collect(Collectors.joining(" · "));
+    public static String factors(List<Factor> factors, Language language) {
+        return RabinExplanation.FACTORS.in(language, factors.stream().map(RabinText::factor).collect(Collectors.joining(" · ")));
     }
 
     /**
@@ -95,17 +87,15 @@ public final class RabinText {
         return factor.multiplicity() == 1 ? base : base + Digits.superscript(factor.multiplicity());
     }
 
-    private static Section primes(RabinReport report) {
+    private static Section primes(RabinReport report, Language language) {
         int n = report.f().degree();
         String primes = report.gcdChecks().stream().map(check -> String.valueOf(check.prime())).collect(Collectors.joining(", "));
-        return new Section("Adım 1: n'nin asal bölenleri", List.of(
-                new Line(Kind.MATH, "n = deg f = " + n + ", asal bölenleri: " + primes),
-                new Line(Kind.NOTE, "Her p için k = n/p alınır. İkinci adım, f polinomunun, derecesi bu k değerlerinden birini bölen "
-                        + "indirgenemez bir çarpanı olup olmadığına bakar. Derecesi n değerini bölmeyen indirgenemez çarpanları (örneğin "
-                        + "beşinci dereceden bir polinomun ikinci dereceden çarpanını) üçüncü adım yakalar.")));
+        return new Section(RabinExplanation.STEP_1_TITLE.in(language), List.of(
+                new Line(Kind.MATH, RabinExplanation.STEP_1_DIVISORS.in(language, n, primes)),
+                new Line(Kind.NOTE, RabinExplanation.STEP_1_NOTE.in(language))));
     }
 
-    private static Section gcdChecks(RabinReport report) {
+    private static Section gcdChecks(RabinReport report, Language language) {
         int n = report.f().degree();
         List<Line> lines = new ArrayList<>();
         for (GcdCheck check : report.gcdChecks()) {
@@ -115,47 +105,36 @@ public final class RabinText {
             lines.add(new Line(Kind.MATH, "h = " + squarePower(k) + " − x ≡ " + write(check.difference(), n) + " (mod f)"));
             lines.add(mark(check.passed(), "gcd(f, h) = " + write(check.gcd(), n)));
             lines.add(new Line(Kind.NOTE, check.passed()
-                    ? "Ortak çarpan yok: f polinomunun, derecesi k = " + k + " değerini bölen indirgenemez bir çarpanı yok."
-                    : "Ortak çarpan var. " + squarePower(k) + " − x, derecesi k = " + k + " değerini bölen bütün indirgenemez "
-                            + "polinomların çarpımıdır. gcd ≠ 1 olduğu için f bunlardan en az birini çarpan olarak içerir; o çarpanın "
-                            + "derecesi n = " + n + " değerinden küçüktür."));
+                    ? RabinExplanation.GCD_PASSED.in(language, k)
+                    : RabinExplanation.GCD_FAILED.in(language, squarePower(k), k, n)));
         }
-        return new Section("Adım 2: her p için gcd koşulu", lines);
+        return new Section(RabinExplanation.STEP_2_TITLE.in(language), lines);
     }
 
-    private static Section finalCheck(RabinReport report) {
+    private static Section finalCheck(RabinReport report, Language language) {
         int n = report.f().degree();
         String last = write(report.squares().getLast(), n);
         boolean passed = report.finalCheckPassed();
-        return new Section("Adım 3: " + squarePower(n) + " ≡ x (mod f) mi?", List.of(
+        return new Section(RabinExplanation.STEP_3_TITLE.in(language, squarePower(n)), List.of(
                 new Line(Kind.MATH, squarePower(n) + " ≡ " + last + " (mod f)"),
-                mark(passed, "kalan = " + last + (passed ? "" : " ≠ x")),
+                mark(passed, RabinExplanation.REMAINDER.in(language, last) + (passed ? "" : " ≠ x")),
                 new Line(Kind.NOTE, passed
-                        ? "f, " + squarePower(n) + " − x polinomunu bölüyor: bütün indirgenemez çarpanlarının derecesi n = " + n
-                                + " değerini bölüyor ve hiçbiri tekrar etmiyor."
-                        : "f, " + squarePower(n) + " − x polinomunu bölmüyor: ya indirgenemez bir çarpanı tekrar ediyor ya da derecesi n = " + n
-                                + " değerini bölmeyen indirgenemez bir çarpanı var.")));
+                        ? RabinExplanation.FINAL_PASSED.in(language, squarePower(n), n)
+                        : RabinExplanation.FINAL_FAILED.in(language, squarePower(n), n))));
     }
 
     /** Dört sonuçtan biri. İkinci adım kaldıysa üçüncüye bakmaya gerek yoktur: küçük bir çarpan zaten bulunmuştur. */
-    private static String verdict(RabinReport report) {
+    private static String verdict(RabinReport report, Language language) {
         int n = report.f().degree();
         Optional<GcdCheck> failed = report.gcdChecks().stream().filter(check -> !check.passed()).findFirst();
         if (failed.isPresent()) {
-            return "f polinomunun, derecesi k = " + failed.get().k() + " değerini bölen en az bir indirgenemez çarpanı var: f indirgenebilir.";
+            return RabinExplanation.SMALL_FACTOR.in(language, failed.get().k());
         }
-        if (report.finalCheckPassed()) {
-            return "Üçüncü adıma göre her indirgenemez çarpanın derecesi n = " + n + " değerini böler ve çarpanlar tekrar etmez. "
-                    + "İkinci adıma göre derecesi n = " + n + " değerinden küçük olan böyle bir çarpan yok. İkisi birlikte: "
-                    + "f indirgenemez.";
-        }
-        return "İkinci adıma göre derecesi n = " + n + " değerini bölen küçük bir indirgenemez çarpan yok; bu tek başına f "
-                + "indirgenemez demek değildir. f indirgenemez olsaydı üçüncü adım sağlanırdı; sağlanmadı. Demek ki f polinomunun, derecesi n = " + n
-                + " değerini bölmeyen indirgenemez çarpanları var: f indirgenebilir.";
+        return (report.finalCheckPassed() ? RabinExplanation.BOTH_PASSED : RabinExplanation.LARGE_FACTORS).in(language, n);
     }
 
-    private static Section conclusion(String text) {
-        return new Section("Sonuç", List.of(new Line(Kind.NOTE, text)));
+    private static Section conclusion(String text, Language language) {
+        return new Section(RabinExplanation.CONCLUSION_TITLE.in(language), List.of(new Line(Kind.NOTE, text)));
     }
 
     private static Line mark(boolean passed, String claim) {

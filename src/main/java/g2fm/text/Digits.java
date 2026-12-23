@@ -43,9 +43,12 @@ public final class Digits {
         return plain.toString();
     }
 
-    /** Cümle içindeki adet: 65.536. Kutuya yazılabilecek sayılar böyle yazılmaz; kutu noktalı sayıyı kabul etmez. */
-    static String count(long n) {
-        return String.format(Locale.ROOT, "%,d", n).replace(',', '.');
+    /**
+     * Cümle içindeki adet: Türkçede 65.536, İngilizcede 65,536. Kutuya yazılabilecek sayılar böyle yazılmaz; kutu ayraçlı sayıyı kabul
+     * etmez.
+     */
+    static String count(long n, Language language) {
+        return String.format(Locale.ROOT, "%,d", n).replace(',', language.thousandsSeparator());
     }
 
     private static String write(long n, String digits) {

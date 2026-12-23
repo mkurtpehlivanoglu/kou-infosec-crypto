@@ -28,8 +28,8 @@ final class Tables {
 
     /** @param m gösterilecek bit sayısı */
     static TableColumn<Long, Long> bitColumn(String title, int m, LongFunction<Polynomial> value) {
-        return column(title, Bits.of(Polynomial.ZERO, m, false), index -> Notation.BINARY.format(value.apply(index), m),
-                index -> Bits.of(value.apply(index), m, false));
+        return column(title, Bits.of(Polynomial.ZERO, m), index -> Notation.BINARY.format(value.apply(index), m),
+                index -> Bits.of(value.apply(index), m));
     }
 
     /** @param spoken hücrenin ekran okuyucuya söylenen metni; içerik çizim olduğu için JavaFX onu kendisi bulamaz */

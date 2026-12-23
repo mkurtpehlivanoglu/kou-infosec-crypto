@@ -9,41 +9,37 @@ import java.util.OptionalInt;
 /** Eleman ve kuvvet tablolarının notları ile üs sütununun yazımı. */
 public final class ElementsText {
 
-    /** x tabanında üssü olmayan elemanın üs hücresi. Sütunun en geniş metni budur. */
-    public static final String NOT_A_POWER = "kuvvet değil";
-
     private ElementsText() {
     }
 
     /** Eleman tablosunun notu. */
-    public static String elements(GaloisField field) {
-        String note = Digits.count(field.size()) + " eleman. Bitlerde en soldaki basamak en yüksek derecenin katsayısıdır.";
+    public static String elements(GaloisField field, Language language) {
+        String note = Explanation.ELEMENTS_NOTE.in(language, Digits.count(field.size(), language));
         if (field.m() <= LogTable.MAX_M) {
             return note;
         }
-        return note + " Üs sütunu yalnızca m ≤ " + LogTable.MAX_M
-                + " iken gösterilir: üsler bir tablodan okunur, tablo da cisimdeki eleman sayısı kadar yer tutar.";
+        return note + " " + Explanation.EXPONENT_COLUMN_HIDDEN.in(language, Caption.EXPONENT_COLUMN.in(language), LogTable.MAX_M);
     }
 
     /** Tablo aralığın yalnızca bir bölümünü gösterirken notun sonuna eklenir. */
-    public static String window(int rows) {
-        return "Tabloda aynı anda " + Digits.count(rows) + " satır durur.";
+    public static String window(int rows, Language language) {
+        return Explanation.TABLE_WINDOW.in(language, Digits.count(rows, language));
     }
 
     /** Kuvvet tablosunun notu: kural, mertebe ve x'in primitif olup olmadığı. */
-    public static String powers(GaloisField field, PowersOfX powers) {
+    public static String powers(GaloisField field, PowersOfX powers, Language language) {
         if (powers.order().isEmpty()) {
-            return "Bu cisimde " + FieldText.rule(field) + ", yani x sıfır elemanıdır. Sıfırın kuvvetleri 1 değerine dönmez: "
-                    + "x'in mertebesi yoktur, x primitif değildir.";
+            return Explanation.X_IS_ZERO.in(language, FieldText.rule(field));
         }
-        long order = powers.order().getAsLong();
+        String order = Digits.count(powers.order().getAsLong(), language);
         // Yoğun bir polinomun kuralı dar sütunda sekiz satır tutup tabloyu ekrandan iterdi.
-        String reduction = field.m() <= LogTable.MAX_M ? "; " + FieldText.rule(field) : " (mod f)";
-        return "Satırdan satıra x ile çarpılır" + reduction + ". Mertebe " + Digits.count(order) + ": sıfır dışındaki "
-                + (powers.primitive()
-                        ? "her eleman çıkar, x primitiftir."
-                        : Digits.count(field.size() - 1) + " elemandan yalnızca " + Digits.count(order)
-                                + " tanesi çıkar, x primitif değildir.");
+        String step = field.m() <= LogTable.MAX_M
+                ? Explanation.POWERS_STEP_RULE.in(language, FieldText.rule(field))
+                : Explanation.POWERS_STEP.in(language);
+        String orderSentence = powers.primitive()
+                ? Explanation.PRIMITIVE.in(language, order)
+                : Explanation.NOT_PRIMITIVE.in(language, order, Digits.count(field.size() - 1, language));
+        return step + " " + orderSentence;
     }
 
     /** {@code x⁴} */
@@ -52,11 +48,11 @@ public final class ElementsText {
     }
 
     /** Elemanın x tabanındaki üssü. Sıfır hiçbir kuvvet olamaz; öteki elemanlar x primitif değilse kuvvetler arasında çıkmayabilir. */
-    public static String exponent(LogTable logs, Polynomial element) {
+    public static String exponent(LogTable logs, Polynomial element, Language language) {
         if (element.isZero()) {
             return "—";
         }
         OptionalInt exponent = logs.exponentOf(element);
-        return exponent.isPresent() ? power(exponent.getAsInt()) : NOT_A_POWER;
+        return exponent.isPresent() ? power(exponent.getAsInt()) : Caption.NOT_A_POWER.in(language);
     }
 }

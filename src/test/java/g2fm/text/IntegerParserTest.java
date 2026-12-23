@@ -10,7 +10,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class IntegerParserTest {
 
-    private final IntegerParser parser = new IntegerParser("Üs", 62);
+    private final IntegerParser parser = new IntegerParser("Üs", 62, Language.TURKISH);
 
     @ParameterizedTest
     @CsvSource(ignoreLeadingAndTrailingWhitespace = false, value = {"4,4", " 4 ,4", "0,0", "62,62", "007,7"})
@@ -37,7 +37,7 @@ class IntegerParserTest {
 
     @Test
     void wholeLongRangeIsSupported() throws InputException {
-        IntegerParser exponent = new IntegerParser("Üs", Long.MAX_VALUE);
+        IntegerParser exponent = new IntegerParser("Üs", Long.MAX_VALUE, Language.TURKISH);
 
         assertEquals(Long.MAX_VALUE, exponent.parse("9223372036854775807").value());
         assertEquals("Üs, 0 ile 9223372036854775807 arasında bir tam sayı olmalı.",

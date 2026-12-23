@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import g2fm.math.Matrix;
 import g2fm.math.Polynomial;
+import g2fm.text.Language;
 import java.time.Duration;
 import java.util.List;
 import java.util.Random;
@@ -33,7 +34,7 @@ class MatrixGridTest {
     void matrixHasSquareBrackets() throws Exception {
         Fx.call(() -> {
             grid = new MatrixGrid(() -> { });
-            grid.show(new Matrix(List.of(List.of(Polynomial.ONE, Polynomial.X), List.of(Polynomial.X, Polynomial.ONE))), 8);
+            grid.show(new Matrix(List.of(List.of(Polynomial.ONE, Polynomial.X), List.of(Polynomial.X, Polynomial.ONE))), 8, Language.TURKISH);
             StackPane root = new StackPane(grid);
             Fx.layout(root, 400, 300);
             WritableImage image = grid.snapshot(null, null);
@@ -52,13 +53,13 @@ class MatrixGridTest {
     @Test
     void smallResultShowsPolynomialUnderHex() throws Exception {
         onGrid(() -> {
-            grid.show(matrix(2, 2, 4, new Random(1)), 4);
+            grid.show(matrix(2, 2, 4, new Random(1)), 4, Language.TURKISH);
             assertTrue(cells().getFirst().getGraphic() instanceof Labeled);
 
-            grid.show(matrix(2, 2, 8, new Random(1)), 8);
+            grid.show(matrix(2, 2, 8, new Random(1)), 8, Language.TURKISH);
             assertEquals(null, cells().getFirst().getGraphic());
 
-            grid.show(matrix(MatrixGrid.POLYNOMIAL_MAX_SIZE + 1, 1, 4, new Random(1)), 4);
+            grid.show(matrix(MatrixGrid.POLYNOMIAL_MAX_SIZE + 1, 1, 4, new Random(1)), 4, Language.TURKISH);
             assertEquals(null, cells().getFirst().getGraphic());
         });
     }
@@ -66,7 +67,7 @@ class MatrixGridTest {
     @Test
     void firstCellIsSelectedAtStart() throws Exception {
         onGrid(() -> {
-            grid.show(matrix(3, 3, 4, new Random(1)), 4);
+            grid.show(matrix(3, 3, 4, new Random(1)), 4, Language.TURKISH);
 
             assertSelected(0, 0);
             assertEquals(0, selections);
@@ -77,7 +78,7 @@ class MatrixGridTest {
     @Test
     void cellsAreSpokenWithTheirPlace() throws Exception {
         onGrid(() -> {
-            grid.show(new Matrix(List.of(List.of(new Polynomial(1), new Polynomial(0x8)))), 4);
+            grid.show(new Matrix(List.of(List.of(new Polynomial(1), new Polynomial(0x8)))), 4, Language.TURKISH);
 
             assertEquals(List.of("1. satır, 1. sütun: 0x1", "1. satır, 2. sütun: 0x8"),
                     Fx.all(grid, ToggleButton.class).stream().map(Node::getAccessibleText).toList());
@@ -88,7 +89,7 @@ class MatrixGridTest {
     @Test
     void clickSelectsCell() throws Exception {
         onGrid(() -> {
-            grid.show(matrix(3, 3, 4, new Random(1)), 4);
+            grid.show(matrix(3, 3, 4, new Random(1)), 4, Language.TURKISH);
 
             cells().get(5).fire();
             assertSelected(1, 2);
@@ -101,7 +102,7 @@ class MatrixGridTest {
     @Test
     void spaceKeySelectsCell() throws Exception {
         onGrid(() -> {
-            grid.show(matrix(2, 2, 4, new Random(1)), 4);
+            grid.show(matrix(2, 2, 4, new Random(1)), 4, Language.TURKISH);
             Fx.layout(new StackPane(grid), 600, 400);
 
             Fx.press(cells().get(3), KeyCode.SPACE);
@@ -115,7 +116,7 @@ class MatrixGridTest {
     @Test
     void arrowKeySelectionIsReported() throws Exception {
         onGrid(() -> {
-            grid.show(matrix(2, 2, 4, new Random(1)), 4);
+            grid.show(matrix(2, 2, 4, new Random(1)), 4, Language.TURKISH);
             Fx.layout(new StackPane(grid), 600, 400);
 
             Fx.press(cells().getFirst(), KeyCode.RIGHT);
@@ -129,13 +130,13 @@ class MatrixGridTest {
     @Test
     void selectionSurvivesWhileCellExists() throws Exception {
         onGrid(() -> {
-            grid.show(matrix(3, 3, 4, new Random(1)), 4);
+            grid.show(matrix(3, 3, 4, new Random(1)), 4, Language.TURKISH);
             cells().get(4).fire();
 
-            grid.show(matrix(3, 2, 4, new Random(2)), 4);
+            grid.show(matrix(3, 2, 4, new Random(2)), 4, Language.TURKISH);
             assertSelected(1, 1);
 
-            grid.show(matrix(1, 1, 4, new Random(3)), 4);
+            grid.show(matrix(1, 1, 4, new Random(3)), 4, Language.TURKISH);
             assertSelected(0, 0);
             assertEquals(1, selections);
         });
@@ -150,11 +151,11 @@ class MatrixGridTest {
     void readyFor32(int m) throws Exception {
         onGrid(() -> {
             StackPane root = new StackPane(grid);
-            grid.show(matrix(32, 32, m, new Random(m)), m);
+            grid.show(matrix(32, 32, m, new Random(m)), m, Language.TURKISH);
             Fx.layout(root, 12000, 4000);
 
             assertTimeout(Duration.ofSeconds(2), () -> {
-                grid.show(matrix(32, 32, m, new Random(m + 1)), m);
+                grid.show(matrix(32, 32, m, new Random(m + 1)), m, Language.TURKISH);
                 Fx.layout(root, 12000, 4000);
             });
             assertTrue(Fx.nodeCount(grid) <= 4000, "düğüm sayısı " + Fx.nodeCount(grid));

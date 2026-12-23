@@ -1,13 +1,17 @@
 package g2fm.ui;
 
 import g2fm.math.GaloisField;
+import g2fm.text.Bilingual;
 import javafx.scene.Node;
 
-/** Ana pencerede bir sekme. Yeni ekran eklemek, bu arayüzü uygulayıp {@link App#createView} listesine eklemektir. */
+/**
+ * Ana pencerede bir sekme. Yeni ekran eklemek, bu arayüzü uygulayıp {@link App#createView} listesine eklemektir. Seçili dili ekran
+ * kurulurken alır ve kendisi izler: dil değişince sabit yazıları kendiliğinden yenilenir, sonucu {@code refresh()} ile yeniden yazar.
+ */
 interface Screen {
 
     /** Sekmedeki ad. */
-    String title();
+    Bilingual title();
 
     /** Ekranın içeriği; her çağrıda aynı düğüm. */
     Node node();

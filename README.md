@@ -5,6 +5,8 @@ Java ve JavaFX ile yazılmıştır.
 
 Kullanıcı bir indirgenemez polinom f(x) girer; bütün hesaplar bu polinomla kurulan cisimde yapılır.
 
+Arayüz Türkçe ve İngilizcedir; dil, sekme satırının sağındaki küçük `TR` ve `EN` düğmeleriyle değişir. Uygulama Türkçe açılır.
+
 | Görev | Hesap | Ekran |
 |---|---|---|
 | Cismin elemanlarını üretmek | `GaloisField.elementAt` | Elemanlar |
@@ -53,7 +55,7 @@ Bağımlılık tek yönlüdür: `ui → text → math`. Bunu `SourceRulesTest` d
 | Paket | İşi | Başlangıç için |
 |---|---|---|
 | `g2fm.math` | Hesap; metin ve ekran bilmez | `Polynomial`, `GaloisField`, `RabinReport` |
-| `g2fm.text` | Girdiyi okur, sonucu ve Türkçe cümleleri yazar | `PolynomialParser`, `Notation` |
+| `g2fm.text` | Girdiyi okur, sonucu ve iki dilli (Türkçe, İngilizce) cümleleri yazar | `PolynomialParser`, `Notation`, `Caption` |
 | `g2fm.ui` | Yalnızca arayüz | `App`, `MultiplyScreen` |
 
 Sınırlar kodda tek yerde durur; iletiler sayıyı oradan alır, bu tabloyu da `ReadmeTest` koda bağlar:
@@ -65,7 +67,3 @@ Sınırlar kodda tek yerde durur; iletiler sayıyı oradan alır, bu tabloyu da 
 | Bütün elemanların tek tabloda durduğu en büyük m | 16 | `LogTable.MAX_M` |
 
 Matris sınırı sayı değiştirilerek artırılabilir. m sınırı artırılamaz: polinomun katsayıları 64 bitlik bir `long` içinde durur.
-
-## Belgeler
-
-- [gereksinimler.md](gereksinimler.md): uygulamanın ne yaptığı, birebir iletiler

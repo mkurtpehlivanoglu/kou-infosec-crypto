@@ -3,14 +3,20 @@ package g2fm.text;
 import g2fm.math.GaloisField;
 import g2fm.math.Polynomial;
 
-/** Verilen cismin bir elemanını okur. Cisim değişince yeni ayrıştırıcı kurulur; nesnenin değişen durumu yoktur. */
+/**
+ * Verilen cismin bir elemanını okur. Cisim ya da dil değişince yeni ayrıştırıcı kurulur; nesnenin değişen durumu yoktur.
+ */
 public final class ElementParser implements Parser<Polynomial> {
 
-    private final PolynomialParser polynomials = new PolynomialParser();
+    private final PolynomialParser polynomials;
     private final GaloisField field;
+    private final Language language;
 
-    public ElementParser(GaloisField field) {
+    /** @param language iletilerin dili */
+    public ElementParser(GaloisField field, Language language) {
+        this.polynomials = new PolynomialParser(language);
         this.field = field;
+        this.language = language;
     }
 
     /**
@@ -23,8 +29,8 @@ public final class ElementParser implements Parser<Polynomial> {
         if (!field.contains(value)) {
             String brief = Notation.brief(value);
             String hex = Notation.HEX.format(value, field.m());
-            throw new InputException(brief + (brief.equals(hex) ? "" : " (" + hex + ")") + " bu cismin elemanı değil: derecesi "
-                    + value.degree() + ", en çok " + (field.m() - 1) + " olabilir."
+            String written = brief.equals(hex) ? brief : brief + " (" + hex + ")";
+            throw new InputException(InputMessage.NOT_IN_FIELD.in(language, written, value.degree(), field.m() - 1)
                     + parsed.note().map(note -> " " + note).orElse(""));
         }
         return parsed;

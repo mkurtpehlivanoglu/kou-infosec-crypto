@@ -15,7 +15,7 @@ class ElementsTextTest {
     @Test
     void elementsNoteTellsCountAndHowToReadBits() {
         assertEquals("16 eleman. Bitlerde en soldaki basamak en yüksek derecenin katsayısıdır.",
-                ElementsText.elements(field(0x13)));
+                ElementsText.elements(field(0x13), Language.TURKISH));
     }
 
     /** Üs sütunu kalkınca sebebi yazılır (F8). */
@@ -24,7 +24,7 @@ class ElementsTextTest {
         assertEquals("4.611.686.018.427.387.904 eleman. Bitlerde en soldaki basamak en yüksek derecenin katsayısıdır. "
                         + "Üs sütunu yalnızca m ≤ " + LogTable.MAX_M + " iken gösterilir: üsler bir tablodan okunur, "
                         + "tablo da cisimdeki eleman sayısı kadar yer tutar.",
-                ElementsText.elements(field(0x4000000020000001L)));
+                ElementsText.elements(field(0x4000000020000001L), Language.TURKISH));
     }
 
     /** Mertebe ve primitiflik her cisimde yazılır (F9). f(x) = x için mertebe yoktur (F4). */
@@ -41,7 +41,7 @@ class ElementsTextTest {
     void powersNoteTellsOrderAndPrimitivity(long modulus, String expected) {
         GaloisField field = field(modulus);
 
-        assertEquals(expected, ElementsText.powers(field, new PowersOfX(field)));
+        assertEquals(expected, ElementsText.powers(field, new PowersOfX(field), Language.TURKISH));
     }
 
     /** Yoğun bir polinomun kuralı dar sütunda sekiz satır tutup tabloyu ekrandan iterdi. */
@@ -51,15 +51,15 @@ class ElementsTextTest {
 
         assertEquals("Satırdan satıra x ile çarpılır (mod f). "
                         + "Mertebe 4.611.686.018.427.387.903: sıfır dışındaki her eleman çıkar, x primitiftir.",
-                ElementsText.powers(field, new PowersOfX(field)));
+                ElementsText.powers(field, new PowersOfX(field), Language.TURKISH));
     }
 
     @Test
     void countsAreGroupedInSentences() {
         GaloisField field = field(0x1100B);
 
-        assertEquals("Tabloda aynı anda 65.536 satır durur.", ElementsText.window(65536));
-        assertEquals("65.536 eleman.", ElementsText.elements(field).substring(0, 14));
+        assertEquals("Tabloda aynı anda 65.536 satır durur.", ElementsText.window(65536, Language.TURKISH));
+        assertEquals("65.536 eleman.", ElementsText.elements(field, Language.TURKISH).substring(0, 14));
     }
 
     @Test
@@ -73,7 +73,7 @@ class ElementsTextTest {
     @ParameterizedTest
     @CsvSource({"0x13, 0, —", "0x13, 1, x⁰", "0x13, 3, x⁴", "0x1F, 3, kuvvet değil", "0x1F, 15, x⁴", "0x2, 1, x⁰"})
     void writesExponentOfElement(long modulus, long element, String expected) {
-        assertEquals(expected, ElementsText.exponent(new LogTable(field(modulus)), new Polynomial(element)));
+        assertEquals(expected, ElementsText.exponent(new LogTable(field(modulus)), new Polynomial(element), Language.TURKISH));
     }
 
     private static GaloisField field(long modulus) {

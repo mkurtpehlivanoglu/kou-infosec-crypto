@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import g2fm.math.GaloisField;
 import g2fm.math.Polynomial;
+import g2fm.text.Language;
 import g2fm.text.MatrixParser;
 import g2fm.text.MatrixText;
 import g2fm.text.Notation;
@@ -210,7 +211,7 @@ class MatrixScreenTest {
 
             press(KeyCode.DOWN, 2 * size);
             press(KeyCode.RIGHT, 2 * size);
-            assertEquals(MatrixText.cellTitle(size - 1, size - 1), cardTexts().getFirst());
+            assertEquals(MatrixText.cellTitle(size - 1, size - 1, Language.TURKISH), cardTexts().getFirst());
             assertTrue(cells().getLast().isSelected());
         });
     }
@@ -423,7 +424,7 @@ class MatrixScreenTest {
 
     private void onScreen(GaloisField field, Runnable check) throws Exception {
         Fx.call(() -> {
-            screen = new MatrixScreen(copied::add);
+            screen = new MatrixScreen(copied::add, Fx.turkish());
             screen.showField(field);
             layout();
             check.run();

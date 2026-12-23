@@ -1,5 +1,6 @@
 package g2fm.ui;
 
+import g2fm.text.Language;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -8,6 +9,8 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
 import javafx.application.Platform;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.event.EventType;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
@@ -16,6 +19,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Labeled;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableRow;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Region;
@@ -37,6 +41,22 @@ final class Fx {
     }
 
     private Fx() {
+    }
+
+    /** Türkçe başlayan, değiştirilebilir bir dil değeri; ekranlar ve kutular onu izler. */
+    static ObjectProperty<Language> turkish() {
+        return new SimpleObjectProperty<>(Language.TURKISH);
+    }
+
+    /** Üst şeridin sekme düğmeleri, soldan sağa; dil düğmeleri sayılmaz. */
+    static List<ToggleButton> tabs(MainView view) {
+        return all(view.getTop(), ToggleButton.class).stream().filter(button -> !(button.getUserData() instanceof Language)).toList();
+    }
+
+    /** Dil düğmesine basar; kullanıcının yaptığı gibi. */
+    static void choose(MainView view, Language language) {
+        all(view.getTop(), ToggleButton.class).stream().filter(button -> button.getUserData() == language).findFirst()
+                .orElseThrow().fire();
     }
 
     /** İşi arayüz iş parçacığında yapar; oradaki hatayı teste taşır. */

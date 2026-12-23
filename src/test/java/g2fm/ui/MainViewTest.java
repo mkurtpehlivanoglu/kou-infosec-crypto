@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import g2fm.math.GaloisField;
 import g2fm.math.Polynomial;
+import g2fm.text.Bilingual;
 import g2fm.text.PolynomialParser;
 import java.util.ArrayList;
 import java.util.List;
@@ -34,8 +35,18 @@ class MainViewTest {
         }
 
         @Override
-        public String title() {
-            return title;
+        public Bilingual title() {
+            return new Bilingual() {
+                @Override
+                public String turkish() {
+                    return title;
+                }
+
+                @Override
+                public String english() {
+                    return title;
+                }
+            };
         }
 
         @Override
@@ -149,7 +160,7 @@ class MainViewTest {
         Fx.call(() -> {
             screens = Stream.of("Elemanlar", "Çarpım", "Matris çarpımı", "İndirgenemezlik (Rabin)")
                     .map(FakeScreen::new).toList();
-            view = new MainView(List.copyOf(screens), INITIAL);
+            view = new MainView(List.copyOf(screens), INITIAL, Fx.turkish());
             check.run();
             return null;
         });
@@ -161,7 +172,7 @@ class MainViewTest {
     }
 
     private ToggleButton tab(int index) {
-        return Fx.all(view, ToggleButton.class).get(index);
+        return Fx.tabs(view).get(index);
     }
 
     private String openContent() {

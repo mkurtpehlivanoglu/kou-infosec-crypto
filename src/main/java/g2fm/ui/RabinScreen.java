@@ -4,8 +4,12 @@ import g2fm.math.Factorization;
 import g2fm.math.GaloisField;
 import g2fm.math.Polynomial;
 import g2fm.math.RabinReport;
+import g2fm.text.Bilingual;
+import g2fm.text.Caption;
+import g2fm.text.Language;
 import g2fm.text.ModulusParser;
 import g2fm.text.Notation;
+import g2fm.text.RabinExplanation;
 import g2fm.text.RabinText;
 import g2fm.text.RabinText.Kind;
 import g2fm.text.RabinText.Line;
@@ -15,6 +19,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import javafx.beans.value.ObservableValue;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -32,40 +37,42 @@ import javafx.scene.layout.VBox;
  */
 final class RabinScreen implements Screen {
 
-    private static final String TITLE = "Rabin indirgenemezlik testi";
-
     /** Zincirde polinom bu dereceye kadar yazılır; üstünde zincir adımlara yer bırakmaz, değer hex sütununda okunur. */
     static final int CHAIN_POLYNOMIAL_MAX_N = 8;
 
     /** Zincir bundan dar olmaz; tablosu daha genişse tablonun genişliğini alır. */
     static final double CHAIN_MIN_WIDTH = 340;
 
+    private final ObservableValue<Language> language;
     private final InputBox<Polynomial> polynomial;
     private final VBox result = new VBox(20);
     private final ScrollPane page;
 
-    RabinScreen() {
+    /** @param language seçili dil; değişince sonuç yeni dilde yeniden yazılır */
+    RabinScreen(ObservableValue<Language> language) {
+        this.language = language;
         TextField input = new TextField();
         input.getStyleClass().add("operand-input");
         input.setPrefColumnCount(20);
         // Kutu yazdıkça genişleyip daralmaz; uzun ön izleme altında sayfa genişliğinde sarılır.
         input.setMaxWidth(Region.USE_PREF_SIZE);
-        polynomial = new InputBox<>("Test edilecek polinom f(x)", input, Notation::preview);
+        polynomial = new InputBox<>(Texts.of(language, Caption.RABIN_INPUT), input, Notation::preview, language);
         polynomial.onChange(this::refresh);
 
         VBox content = new VBox(16,
-                Widgets.section(TITLE, RabinText.CRITERION),
+                Widgets.section(Texts.of(language, Caption.RABIN_TITLE), Texts.of(language, RabinExplanation.CRITERION)),
                 polynomial,
                 result);
         content.getStyleClass().add("page");
-        page = Widgets.scroll(TITLE, content);
+        page = Widgets.scroll(Texts.of(language, Caption.RABIN_TITLE), content);
         page.setFitToWidth(true);
         page.getStyleClass().add("page-scroll");
+        language.addListener((property, before, now) -> showLanguage(now));
     }
 
     @Override
-    public String title() {
-        return "İndirgenemezlik (Rabin)";
+    public Bilingual title() {
+        return Caption.RABIN_TAB;
     }
 
     @Override
@@ -76,7 +83,13 @@ final class RabinScreen implements Screen {
     /** Yeni cismin f(x) polinomu sınanır. Kullanıcı kendi polinomunu yazdıysa o kalır; sonuç zaten kutudaki polinoma aittir. */
     @Override
     public void showField(GaloisField field) {
-        polynomial.setParser(new ModulusParser(), Notation.typed(field.modulus()));
+        polynomial.setParser(new ModulusParser(language.getValue()), Notation.typed(field.modulus()));
+        refresh();
+    }
+
+    /** Kutudaki polinom aynı kalır; ileti ve sonuç yeni dilde yeniden yazılır. */
+    private void showLanguage(Language now) {
+        polynomial.setParser(new ModulusParser(now));
         refresh();
     }
 
@@ -87,31 +100,32 @@ final class RabinScreen implements Screen {
 
     /** Sonucu değiştiren tek yol. Girdi geçersizse eski sonuç ekranda kalmaz. */
     private void refresh() {
+        Language now = language.getValue();
         if (polynomial.value().isEmpty()) {
-            result.getChildren().setAll(Widgets.emptyResult());
+            result.getChildren().setAll(Widgets.emptyResult(now));
             return;
         }
         RabinReport report = RabinReport.of(polynomial.value().get());
         VBox steps = new VBox(16);
-        RabinText.explain(report).forEach(section -> steps.getChildren().add(card(section)));
+        RabinText.explain(report, now).forEach(section -> steps.getChildren().add(card(section)));
         HBox.setHgrow(steps, Priority.ALWAYS);
         HBox body = new HBox(28, steps);
         // Birinci derecede adım yoktur; zincir de kullanılmaz.
         if (report.f().degree() > 1) {
-            body.getChildren().add(chain(report));
+            body.getChildren().add(chain(report, now));
         }
-        result.getChildren().setAll(verdict(report), body);
+        result.getChildren().setAll(verdict(report, now), body);
     }
 
-    private Node verdict(RabinReport report) {
+    private Node verdict(RabinReport report, Language now) {
         Label heading = Widgets.paragraph(RabinText.heading(report), "math", "equation");
         Widgets.shrinkIfLong(heading, "equation-long");
-        Label tag = Widgets.fixed(RabinText.tag(report), "chip", report.irreducible() ? "chip-ok" : "chip-bad");
+        Label tag = Widgets.fixed(RabinText.tag(report, now), "chip", report.irreducible() ? "chip-ok" : "chip-bad");
         HBox top = new HBox(14, heading, tag);
         top.setAlignment(Pos.CENTER_LEFT);
         VBox verdict = new VBox(8, top);
         if (!report.irreducible()) {
-            Label factors = Widgets.paragraph(RabinText.factors(Factorization.of(report.f())), "math", "factor-line");
+            Label factors = Widgets.paragraph(RabinText.factors(Factorization.of(report.f()), now), "math", "factor-line");
             Widgets.shrinkIfLong(factors, "equation-long");
             verdict.getChildren().add(factors);
         }
@@ -151,7 +165,7 @@ final class RabinScreen implements Screen {
     }
 
     /** x'in art arda kareleri; testin kullandığı satırlar (her k ve n) kalın yazılır. */
-    private static Node chain(RabinReport report) {
+    private static Node chain(RabinReport report, Language now) {
         int n = report.f().degree();
         boolean polynomials = n <= CHAIN_POLYNOMIAL_MAX_N;
         Set<Integer> used = Stream.concat(report.gcdChecks().stream().map(RabinReport.GcdCheck::k), Stream.of(n))
@@ -178,7 +192,7 @@ final class RabinScreen implements Screen {
             }
             table.addRow(j + 1, row.toArray(Node[]::new));
         }
-        VBox heading = Widgets.section("Kare alma zinciri", RabinText.CHAIN_HINT);
+        VBox heading = Widgets.section(Caption.SQUARING_CHAIN.in(now), RabinExplanation.CHAIN_HINT.in(now));
         // En küçük genişlik zincire değil başlığına verilir: zincir hem bundan hem de hücreleri daralmayan tablodan dar olmaz.
         // Zincire verilseydi tablonun genişliğini ezerdi; sayfa yana kaymadığı için taşan sütun okunmazdı.
         heading.setMinWidth(CHAIN_MIN_WIDTH);

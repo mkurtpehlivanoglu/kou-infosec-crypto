@@ -45,7 +45,7 @@ class NotationTest {
         Polynomial p = new Polynomial(bits);
 
         assertEquals(expected, Notation.typed(p));
-        assertEquals(p, new PolynomialParser().parse(Notation.typed(p)).value());
+        assertEquals(p, new PolynomialParser(Language.TURKISH).parse(Notation.typed(p)).value());
     }
 
     @Test

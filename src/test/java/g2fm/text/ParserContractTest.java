@@ -22,11 +22,11 @@ class ParserContractTest {
     static Stream<Named<Parser<?>>> parsers() {
         GaloisField field = new GaloisField(new Polynomial(0x13));
         return Stream.of(
-                named("polinom", new PolynomialParser()),
-                named("modül", new ModulusParser()),
-                named("eleman", new ElementParser(field)),
-                named("tam sayı", new IntegerParser("Üs", 1 << 16)),
-                named("matris", new MatrixParser("A", field)));
+                named("polinom", new PolynomialParser(Language.TURKISH)),
+                named("modül", new ModulusParser(Language.TURKISH)),
+                named("eleman", new ElementParser(field, Language.TURKISH)),
+                named("tam sayı", new IntegerParser("Üs", 1 << 16, Language.TURKISH)),
+                named("matris", new MatrixParser("A", field, Language.TURKISH)));
     }
 
     @ParameterizedTest

@@ -1,8 +1,10 @@
 package g2fm.ui;
 
 import g2fm.math.Polynomial;
-import g2fm.text.Digits;
+import g2fm.text.Language;
+import g2fm.text.MultiplicationText;
 import g2fm.text.Notation;
+import java.util.Optional;
 import javafx.geometry.Pos;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
@@ -19,31 +21,40 @@ final class Bits {
     private Bits() {
     }
 
-    /** @param large çarpım sonucundaki büyük kareler için; hangi katsayı oldukları balonda yazar */
-    static Node of(Polynomial value, int m, boolean large) {
+    /** Tablo ve adım kartındaki küçük kareler. */
+    static Node of(Polynomial value, int m) {
+        return draw(value, m, Optional.empty());
+    }
+
+    /** Çarpım sonucundaki büyük kareler; hangi katsayı oldukları balonda, verilen dilde yazar. */
+    static Node large(Polynomial value, int m, Language language) {
+        return draw(value, m, Optional.of(language));
+    }
+
+    /** @param tooltips büyük karelerin balon dili; boşsa kareler küçüktür ve balonsuzdur */
+    private static Node draw(Polynomial value, int m, Optional<Language> tooltips) {
         if (m > MAX_CELLS) {
             return Widgets.fixed(Notation.BINARY.format(value, m), "mono");
         }
-        HBox cells = new HBox(large ? 4 : 3);
+        HBox cells = new HBox(tooltips.isPresent() ? 4 : 3);
         cells.setAlignment(Pos.CENTER_LEFT);
         // Ekran okuyucu kareleri tek tek değil bir sayı olarak okur.
         cells.setAccessibleRole(AccessibleRole.TEXT);
         cells.setAccessibleText(Notation.BINARY.format(value, m));
         for (int i = m - 1; i >= 0; i--) {
-            cells.getChildren().add(cell(i, value.hasTerm(i), large));
+            cells.getChildren().add(cell(i, value.hasTerm(i), tooltips));
         }
         return cells;
     }
 
-    private static Label cell(int exponent, boolean on, boolean large) {
-        String digit = on ? "1" : "0";
-        Label cell = new Label(digit);
+    private static Label cell(int exponent, boolean on, Optional<Language> tooltips) {
+        Label cell = new Label(on ? "1" : "0");
         cell.getStyleClass().addAll("bit", on ? "bit-on" : "bit-off");
-        if (large) {
+        // Tabloda binlerce kare vardır; her birine balon kurmak kaydırmayı yarı yarıya yavaşlatırdı.
+        tooltips.ifPresent(language -> {
             cell.getStyleClass().add("bit-large");
-            // Tabloda binlerce kare vardır; her birine balon kurmak kaydırmayı yarı yarıya yavaşlatırdı.
-            cell.setTooltip(new Tooltip("x" + Digits.superscript(exponent) + " katsayısı: " + digit));
-        }
+            cell.setTooltip(new Tooltip(MultiplicationText.coefficient(exponent, on, language)));
+        });
         return cell;
     }
 }

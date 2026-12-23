@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 
 class ElementParserTest {
 
-    private final ElementParser parser = new ElementParser(new GaloisField(new Polynomial(0x13)));
+    private final ElementParser parser = new ElementParser(new GaloisField(new Polynomial(0x13)), Language.TURKISH);
 
     @Test
     void elementOfFieldIsRead() throws InputException {
