@@ -4,6 +4,7 @@ import random
 import unittest
 
 from algoritmalar.cisim import GF2m
+from algoritmalar.karsilastir import en_iyiler, olc
 from algoritmalar.ddt import ddt_adimlari, ddt_olustur, en_buyuk_ddt
 from algoritmalar.lat import dogrusalsizlik, en_buyuk_lat, lat_adimlari, lat_hucresi, lat_olustur, parite
 from algoritmalar.sbox import sbox_olustur
@@ -87,6 +88,18 @@ class DdtLatTesti(unittest.TestCase):
     def test_dogrusal_kutu_en_kotu_degerleri_verir(self):
         s = sbox_olustur(C4, "x^2").tablo
         self.assertEqual((en_buyuk_ddt(ddt_olustur(s)), dogrusalsizlik(lat_olustur(s))), (16, 0))
+
+
+class KarsilastirmaTesti(unittest.TestCase):
+    def test_olcumler_ve_en_iyi(self):
+        cisim = GF2m("x^4+x+1")
+        ters, kare, kup = (olc(cisim, i) for i in ("x^-1", "x^2", "x^3"))
+        self.assertEqual((ters.birebir, ters.en_buyuk_ddt, ters.dogrusalsizlik), (True, 4, 4))
+        self.assertEqual((kare.birebir, kare.en_buyuk_ddt, kare.dogrusalsizlik), (True, 16, 0))
+        self.assertEqual((kup.birebir, kup.en_buyuk_ddt, kup.dogrusalsizlik), (False, 2, 4))
+        self.assertEqual(en_iyiler([ters, kare, kup]), [ters])   # x^3 daha küçük DDT verir ama birebir değil
+        self.assertEqual(en_iyiler([kup]), [kup])
+        self.assertEqual(en_iyiler([]), [])
 
 
 if __name__ == "__main__":

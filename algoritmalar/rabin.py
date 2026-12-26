@@ -81,6 +81,11 @@ def indirgenemez_mi(f: int) -> bool:
     return rabin_testi(f).indirgenemez
 
 
+def indirgenemezler(m: int) -> list[int]:
+    """Derecesi m olan bütün indirgenemez polinomlar, küçükten büyüğe."""
+    return [f for f in range(2 ** m, 2 ** (m + 1)) if indirgenemez_mi(f)]
+
+
 def carpanlara_ayir(f: int) -> list[int]:
     """f'nin indirgenemez çarpanları (deneme bölmesi). Sadece göstermek içindir."""
     carpanlar, d = [], 2
